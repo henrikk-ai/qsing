@@ -1,0 +1,12 @@
+{
+  "appId": "se.kusing.qsing",
+  "appName": "Qsing",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#2f0a04"
+  },
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}

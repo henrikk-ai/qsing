@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Qsing</title>
+<meta name="claude:search" content="En låtbok för gitarrister på svenska, i mahognybrunt sunburst med guld, som en akustisk gitarr. Man lägger in egna låtar med ackord och tabbar, läser in låtblad från PDF eller foto, transponerar, flyttar capo, får greppen ritade på en spelbar gitarrhals och låter texten rulla av sig själv. Har även spellistor, stämapparat, metronom och ackordlexikon. Liknar en ackordapp, sångbok eller tab-app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"Familjen Grotesk";src:url(fonts/familjen-grotesk.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#1d0a05);--ink:light-dark(#2c0c04,#f9ead6);--soft:light-dark(#76513f,#d0a88c);--line:light-dark(#ecdccb,#47200f);
+--plush:light-dark(#6b2a0c,#5a210a);--onplush:#fbeedb;--deep:#2f0a04;--shell:light-dark(#f7e9d7,#38160b);
+--gold:#e6b15e;--ongold:#2c0c04;--chord:light-dark(#96400f,#f0b865);--bind:#f3e3cc;
+--burst:repeating-linear-gradient(2deg,#0000 0 3px,#2c050312 3px 4px),radial-gradient(115% 135% at 50% 42%,#9c4c18 0,#7f3810 34%,#551a08 68%,#2f0a04 100%);
+--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--g:max(18px,calc((100vw - 860px)/2),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1{font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:21px;line-height:1.2;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+svg{display:block}.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#view{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.pad{padding-inline:var(--g)}
+.head{background-color:var(--deep);background-image:var(--burst);border-bottom:2px solid var(--bind);color:var(--onplush);padding:calc(14px + var(--top)) var(--g) 20px}
+.bar{display:flex;align-items:center;gap:4px;margin-bottom:6px}.bar .sp{flex:1}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}.bar .ib:first-child{margin-left:-10px}.bar .ib:last-child{margin-right:-10px}
+.ib.on .i{fill:currentColor}
+.btn{min-height:46px;padding:0 20px;border-radius:23px;background:var(--plush);color:var(--onplush);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.b{background:var(--gold);color:var(--ongold)}.btn.lt{background:var(--shell);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--g));padding-inline:var(--g)}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;min-width:44px;padding:0 15px;border-radius:22px;background:var(--shell);font-weight:600}
+.chip[aria-pressed=true]{background:var(--plush);color:var(--onplush)}
+.note{color:var(--soft);font-size:15px}
+.empty{padding:44px 0;text-align:center;display:grid;gap:14px;justify-items:center}
+/* flikar */
+nav{display:flex;background:var(--bg);border-top:1px solid var(--line);padding:4px max(6px,calc((100vw - 640px)/2)) calc(4px + var(--bot))}
+nav button{flex:1;min-height:52px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;font-weight:500;color:var(--soft)}
+nav button[aria-current=page]{color:var(--chord);font-weight:700}
+/* hals */
+.neck{background:var(--deep);touch-action:pan-y}.neck svg{width:100%;height:auto;max-width:900px;margin:auto;user-select:none;-webkit-user-select:none}
+.neck text{font:600 15px "Familjen Grotesk",sans-serif}
+@keyframes tw{0%{transform:translateY(0)}20%{transform:translateY(2.4px)}40%{transform:translateY(-2px)}60%{transform:translateY(1.3px)}80%{transform:translateY(-.7px)}100%{transform:none}}
+.tw{animation:tw .13s linear 4}
+/* låtlista */
+.brand{margin:-4px 0 0}.brand img{display:block;width:52px;height:72px;margin-right:10px;flex:none}
+.search{display:flex;align-items:center;gap:8px;background:#2f0a04b8;border-radius:24px;padding:0 16px;margin-top:14px}
+.search input{flex:1;height:48px;background:none;border:0;outline:0;color:var(--onplush)}.search input::placeholder{color:#e2bd9a}
+.search:focus-within{outline:3px solid var(--gold)}
+.cont{background:var(--deep);color:var(--onplush);padding-block:14px 16px}.cont .t{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.cont .chip{background:var(--plush);color:var(--onplush)}.cont .chip[aria-pressed=true]{background:var(--gold);color:var(--ongold)}
+.song{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.song>button:first-child{flex:1;text-align:left;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:baseline}
+.song strong{font-size:18px;line-height:1.25;overflow-wrap:anywhere}.song small{font-size:15px;color:var(--soft);grid-column:1}
+.song em{font-style:normal;font-weight:600;color:var(--chord);grid-row:1/3;grid-column:2;align-self:center;font-size:15px;max-width:34vw;text-align:right}
+.sort{display:flex;gap:4px;align-items:center;font-size:15px;color:var(--soft)}.sort select{min-height:44px;border:0;background:none;color:var(--ink);font-weight:600;font-size:16px}
+.todo{display:grid;gap:14px;justify-items:start;max-width:520px}.todo .btn{position:relative;overflow:hidden}.todo input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
+/* låt */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.step{background:#2f0a04b8;border-radius:14px;display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;text-align:center}
+.step button{height:54px;font-size:24px;line-height:1}.step b{display:block;font-size:18px;line-height:1.1}.step small{font-size:13px;opacity:.85}
+.minis{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--shell);padding:12px var(--g) 8px}
+.mini{flex:none;width:76px;text-align:center;font-weight:700;color:var(--ink)}.mini svg{width:100%}
+.sheet{padding-top:18px;padding-bottom:45vh}
+.sheet h3{font-size:15px;font-weight:700;color:var(--soft);margin:0 0 4px}.keep{margin-top:22px}.keep:first-child{margin-top:0}
+.ln{line-height:1.3;margin-bottom:.3em;min-height:.7em}.w{display:inline-block;white-space:nowrap;vertical-align:bottom}
+.s{display:inline-flex;flex-direction:column;justify-content:flex-end;vertical-align:bottom;white-space:pre}
+.s button{font-weight:700;color:var(--chord);text-align:left;padding:3px .4em 0 0;line-height:1.15}
+.ln.only .s button{padding:6px .9em 6px 0;font-size:1.1em}.ln .br{color:var(--soft);padding-right:.9em}
+.chorus{border-radius:14px;background:var(--shell);padding:10px 14px;margin:10px -14px}
+.sheet pre{font:14px/1.45 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;margin:8px calc(-1*var(--g));padding-inline:var(--g)}
+.strum{display:flex;gap:5px;align-items:center;margin-bottom:14px;font-weight:600;flex-wrap:wrap}.strum .i{width:20px;stroke:var(--chord)}
+.dock{display:none;background:var(--plush);color:var(--onplush);padding:8px var(--g) calc(8px + var(--bot))}
+.dock .r{display:flex;align-items:center;gap:10px}.play{width:52px;height:52px;border-radius:50%;background:var(--gold);color:var(--ongold);display:grid;place-items:center;flex:none}
+.play .i{fill:currentColor}.dock label{flex:1;font-size:14px;font-weight:600;line-height:1.2}
+.nx{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:4px}.nx button{min-height:40px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx button:disabled{opacity:.4}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:none;margin:0;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 30%,transparent)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 30%,transparent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--gold);margin-top:-10px;border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--gold);border:0}
+body.insong nav{display:none}body.insong .dock{display:block}
+body.stage .head,body.stage .minis,body.stage .strum{display:none}body.stage .sheet{padding-top:calc(18px + var(--top))}
+.exit{display:none;position:fixed;right:12px;top:calc(12px + var(--top));background:var(--plush);color:var(--onplush);z-index:3}body.stage .exit{display:grid}
+/* liggande surfplatta: sidor med två spalter */
+.pgs{display:flex;align-items:center;gap:2px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.pgs button:disabled{opacity:.35}
+.turn{height:3px;background:#0003;margin:-8px calc(-1*var(--g)) 5px}.turn i{display:block;height:100%;width:0;background:var(--gold)}
+@media (min-width:900px) and (min-height:540px){
+body.insong{--g:28px}body.insong #view{overflow:hidden;display:flex;flex-direction:column}
+body.insong .head{flex:none;padding-block:calc(8px + var(--top)) 12px}.insong .bar{gap:8px;margin-bottom:8px}.insong .bar h1{font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.insong .bar .tt{flex:1}.insong .bar .tt p{line-height:1.2}
+.insong .ctl{display:flex;gap:10px;align-items:center}.insong .ctl .steps{margin:0;width:390px;flex:none}.insong .ctl .step button{height:46px}.insong .ctl .step b{font-size:17px}.insong .ctl .row{margin:0!important;flex-wrap:nowrap}.insong .ctl .btn{padding-inline:16px;white-space:nowrap}
+.two{flex:1;min-height:0;display:flex}.two .minis{order:2;width:216px;flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;align-content:start;overflow-y:auto;overflow-x:hidden;padding:16px 16px}.two .mini{width:auto}
+.two .page{flex:1;margin:16px 28px 12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.two .page::-webkit-scrollbar{display:none}
+.two .sheet{height:100%;padding:0;column-count:2;column-gap:44px;column-fill:auto}.two .ln,.two .keep,.two .sheet pre,.two .strum{break-inside:avoid;-webkit-column-break-inside:avoid}
+.two .chorus{margin-inline:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}.two .sheet pre{margin-inline:0;padding-inline:0}
+body.stage .two .page{margin-right:72px;margin-top:calc(16px + var(--top))}}
+/* formulär */
+.form{display:grid;gap:16px;padding-block:20px 60px}.f label{display:block;font-weight:600;margin-bottom:5px}
+.f input,.f select,.f textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 13px;font-size:16px}
+.f textarea{font:15px/1.5 "JetBrains Mono",monospace;min-height:300px;white-space:pre;overflow-x:auto;resize:vertical}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(min-width:600px){.f2.q{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;border-bottom:1px solid var(--line);font-weight:600}
+.tog input{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;margin:0;flex:none;cursor:pointer}
+.tog input::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}.tog input:checked{background:var(--chord)}.tog input:checked::after{left:23px}
+.imp{display:grid;gap:10px;justify-items:start}.imp label{position:relative;overflow:hidden}.imp input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.imp label:focus-within{outline:3px solid var(--gold);outline-offset:2px}.imp p{background:var(--shell);border-radius:12px;padding:10px 14px}
+#e-prog{width:100%;font-weight:600}#e-prog div{height:8px;border-radius:4px;background:var(--shell);margin-top:6px;overflow:hidden}#e-prog i{display:block;height:100%;width:4%;background:var(--chord);transition:width .2s}
+/* stämma */
+.read{height:190px;display:grid;align-content:center;justify-items:center;gap:8px;text-align:center}.read b{font-size:76px;line-height:1;font-weight:700}
+.cent{position:relative;width:min(100%,420px);height:30px;border-inline:2px solid currentColor}.cent::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:currentColor;opacity:.5}
+.cent i{position:absolute;top:0;width:12px;height:30px;margin-left:-6px;border-radius:6px;background:var(--onplush);transition:left .08s}.ok .cent i,.ok b{background:var(--gold)}.ok b{background:none;color:var(--gold)}
+.str{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:56px;text-align:left;border-bottom:1px solid var(--line)}
+.str b{font-size:24px}.str i{display:block;background:linear-gradient(#eccb9d,#8a5a2c);border-radius:4px}.str.hit b{color:var(--chord)}
+/* metronom */
+.bpm{font-size:clamp(92px,28vw,150px);line-height:.95;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.beats{display:flex;justify-content:center;gap:10px;margin:22px 0 8px}.beats svg{width:44px;fill:var(--deep)}.beats svg.on{fill:var(--gold)}
+.mid{text-align:center}
+/* ackord */
+.vo{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:14px}.vo .mini{width:auto;background:var(--shell);border-radius:14px;padding:10px 8px;font-size:14px}.vo .mini[aria-pressed=true]{background:var(--plush);color:var(--onplush)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:86%;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;overflow-y:auto}
+dialog::backdrop{background:#1d0a05b0}dialog .in{padding:18px 18px calc(22px + var(--bot))}dialog .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--bot));background:var(--ink);color:var(--bg);border-radius:24px;padding:10px 20px;font-weight:600;display:none;gap:16px;z-index:9;max-width:92vw;width:max-content}#toast.on{display:flex}#toast button{text-decoration:underline;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<button class="ib exit" data-a="stage" aria-label="Lämna scenläge"></button>
+<div class="dock" id="dock"></div>
+<nav id="nav" aria-label="Huvudmeny"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="capacitor.js"></script>
+<script src="import.js"></script>
+<script>
+{
+/* ---------- småsaker ---------- */
+const $=s=>document.querySelector(s),view=$('#view'),dlg=$('#dlg'),mod=(n,m=12)=>((n%m)+m)%m;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const P={back:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',heart:'M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',list:'M4 6h11M4 12h11M4 18h7M19 9v9M16 15l3 3 3-3',edit:'M4 20l1-4L16 5l3 3L8 19z',play:'M8 5l11 7-11 7z',pause:'M8 5v14M16 5v14',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',songs:'M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',fork:'M8 3v7a4 4 0 0 0 8 0V3M12 14v7',met:'M8 3h8l4 18H4zM12 17l6-11',grid:'M5 4h14v17H5zM5 4h14M9.700 4v17M14.300 4v17M5 10h14M5 15.500h14',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const ib=(a,i,l,x='')=>`<button class="ib" data-a="${a}" aria-label="${l}" ${x}>${ic(i)}</button>`;
+
+/* ---------- iPhone/iPad-appen (Capacitor) ---------- */
+const NAT=!!window.Capacitor?.isNativePlatform?.(),plug=n=>NAT?window.Capacitor.registerPlugin(n):null,FS=plug('Filesystem'),Share=plug('Share'),AppP=plug('App'),Bars=plug('SystemBars'),Own=plug('Qsing');
+const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const bars=()=>Bars?.setStyle({style:document.body.classList.contains('stage')?'DEFAULT':'DARK'}).catch(()=>{});
+
+/* ---------- musik ---------- */
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11,H:11};
+const CR=/^([A-H])([#b♯♭]?)((?:maj|min|dim|aug|sus|add|m|M|\+|°|ø|\d|\(|\)|#|b)*)(?:\/([A-H])([#b♯♭]?))?$/;
+const acc=a=>a==='#'||a==='♯'?1:a==='b'||a==='♭'?-1:0;
+const parseC=t=>{const m=CR.exec(t);return m&&{r:mod(PC[m[1]]+acc(m[2])),q:m[3],b:m[4]?mod(PC[m[4]]+acc(m[5])):null}};
+const flatKey=k=>k&&(k.q.startsWith('m')&&!k.q.startsWith('maj')?[2,7,0,5,10,3]:[5,10,3,8,1]).includes(k.r);
+const nn=(p,fl)=>{const n=(fl?FL:SH)[mod(p)];return S.prefs.h?(n==='B'?'H':n==='Bb'||n==='A#'?'B':n):n};
+const simp=q=>{q=q.replace(/[()]/g,'');return /^(m|min)(?!aj)/.test(q)?'m':/dim|°/.test(q)?'dim':''};
+const nameC=(c,fl)=>nn(c.r,fl)+c.q+(c.b!=null?'/'+nn(c.b,fl):'');
+const trC=(c,n,s)=>({r:mod(c.r+n),q:s?simp(c.q):c.q,b:c.b==null||s?null:mod(c.b+n)});
+const Q={'':[0,4,7],m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],6:[0,4,7,9],m6:[0,3,7,9],9:[0,4,7,10,2],m9:[0,3,7,10,2],maj9:[0,4,7,11,2],add9:[0,4,7,2],madd9:[0,3,7,2],sus2:[0,2,7],sus4:[0,5,7],'7sus4':[0,5,7,10],5:[0,7],dim:[0,3,6],dim7:[0,3,6,9],m7b5:[0,3,6,10],aug:[0,4,8],11:[0,4,7,10,5],13:[0,4,7,10,9],'7b9':[0,4,7,10,1],'7#9':[0,4,7,10,3],mmaj7:[0,3,7,11]};
+const normQ=q=>{q=q.replace(/[()]/g,'').replace(/^min/,'m').replace(/^M(?=7|9|$)/,'maj').replace(/^°/,'dim').replace(/^ø7?/,'m7b5').replace(/^\+/,'aug').replace(/^sus$/,'sus4').replace(/^maj$/,'').replace(/^2$|^add2$/,'add9').replace(/^mmaj$/,'mmaj7').replace(/^mM7/,'mmaj7').replace(/^4$/,'sus4').replace(/^(7sus|sus7)$/,'7sus4');return q in Q?q:q.startsWith('maj')?'maj7':/^m\d/.test(q)?'m7':/^m/.test(q)?'m':/^dim/.test(q)?'dim':/sus/.test(q)?'sus4':/^\d/.test(q)?'7':''};
+const TUN={std:['Standard',[40,45,50,55,59,64]],dropd:['Drop D',[38,45,50,55,59,64]],half:['Halvt steg ner',[39,44,49,54,58,63]],full:['Helt steg ner',[38,43,48,53,57,62]],dadgad:['DADGAD',[38,45,50,55,57,62]],openg:['Öppet G',[38,43,50,55,59,62]],opend:['Öppet D',[38,45,50,54,57,62]]};
+const F=s=>[...s].map(c=>c==='x'?-1:+c);
+const DICT={C:'x32010',D:'xx0232',E:'022100',G:'320003',A:'x02220',Dm:'xx0231',Em:'022000',Am:'x02210',C7:'x32310',D7:'xx0212',E7:'020100',G7:'320001',A7:'x02020',B7:'x21202',Am7:'x02010',Dm7:'xx0211',Em7:'022030',Bm7:'x20202',Cmaj7:'x32000',Dmaj7:'xx0222',Emaj7:'021100',Fmaj7:'xx3210',Gmaj7:'320002',Amaj7:'x02120',Dsus2:'xx0230',Dsus4:'xx0233',Asus2:'x02200',Asus4:'x02230',Esus4:'022200',Gsus4:'330013',Csus2:'x30033',Cadd9:'x32030',Fsus2:'xx3011',Fadd9:'xx3213',G7sus4:'330011','G/B':'x20003','D/F#':'200232','C/G':'332010','C/E':'032010','Am/G':'302210','C/B':'x22010'};
+const EF={'':'022100',m:'022000',7:'020100',m7:'020000',maj7:'021100',sus4:'022200','7sus4':'020200'},AF={'':'x02220',m:'x02210',7:'x02020',m7:'x02010',maj7:'x02120',sus4:'x02230',sus2:'x02200','7sus4':'x02030'};
+const cache={};
+function voicings(c,tk='std'){
+  const q=normQ(c.q),key=[c.r,q,c.b,tk]+'';if(cache[key])return cache[key];
+  const T=TUN[tk][1],out=[],seen=new Set(),add=f=>{const k=f+'';if(!seen.has(k)){seen.add(k);out.push(f)}};
+  const parallel=['std','half','full'].includes(tk),off=T[1]-45,r=mod(c.r-off),b=c.b==null?null:mod(c.b-off);
+  if(parallel){
+    const d=DICT[SH[r]+q+(b!=null?'/'+SH[b]:'')];if(d)add(F(d));
+    if(b==null){const m=[];if(EF[q])m.push([mod(r-4),F(EF[q])]);if(AF[q])m.push([mod(r-9),F(AF[q])]);m.sort((x,y)=>x[0]-y[0]);for(const[n,f]of m)add(f.map(x=>x<0?x:x+n))}
+  }
+  const tones=Q[q].map(x=>mod(c.r+x)),bass=c.b??c.r,need=tones.filter((x,i)=>!(tones.length>3&&i===2)),found=[];
+  if(c.b!=null&&!tones.includes(c.b))tones.push(c.b);
+  for(const loose of[0,1]){if(loose&&(out.length||found.length))break;for(let p=1;p<=(loose?12:9);p++){
+    const opt=T.map(o=>{const a=[];for(const f of[0,p,p+1,p+2,p+3])if(tones.includes(mod(o+f)))a.push(f);if(loose)a.push(-1);return a});
+    const go=(s,f)=>{
+      if(s===6){
+        const st=f.findIndex(x=>x>=0),en=f.findLastIndex(x=>x>=0);if(st<0||en-st<(loose?2:q==='5'?2:3)||f.slice(st,en).includes(-1)||mod(T[st]+f[st])!==bass)return;
+        const pcs=f.map((x,i)=>x<0?-1:mod(T[i]+x));if(!need.every(n=>pcs.includes(n)))return;
+        const fr=f.filter(x=>x>0),mn=Math.min(...fr),op=f.includes(0),fing=op?fr.length:1+fr.filter(x=>x>mn).length;
+        if(!fr.length||mn!==p||fing>4||op&&p>4)return;
+        found.push([p*1.6+fing+(Math.max(...fr)-mn)*1.2+st*.8+(op?0:1),f.slice()]);return}
+      if(f.every(x=>x<0)){f.push(-1);go(s+1,f);f.pop()}
+      for(const x of opt[s]){f.push(x);go(s+1,f);f.pop()}
+    };go(0,[]);
+  }}
+  found.sort((a,b)=>a[0]-b[0]);for(const[,f]of found){if(out.length>=8)break;add(f)}
+  if(!out.length)out.push([-1,-1,-1,-1,-1,-1]);return cache[key]=out;
+}
+const barre=f=>{const fr=f.filter(x=>x>0);if(!fr.length||f.includes(0))return 0;const m=Math.min(...fr);return fr.filter(x=>x===m).length>1?m:0};
+const ease=c=>{const q=normQ(c.q),n=SH[c.r]+q;return DICT[n]?0:n==='F'?2:c.b!=null?1:3};
+
+/* tolka låttext: [Am]i texten, ackord ovanför raden, tabbar och rubriker */
+const isTab=l=>/^\s*[A-Ha-h]?[#b]?\s*[|:]?[-–\dhpbrxX~\/\\()|<>*\s^sv=]{8,}$/.test(l)&&(l.match(/-/g)||[]).length>4;
+const chordLine=l=>{const t=l.trim().split(/\s+/);let n=0;for(const x of t){if(parseC(x.replace(/^\(|\)$/g,'')))n++;else if(!/^(\||\|\||[-–:%]|x\d+|\d+x|N\.?C\.?)$/i.test(x))return false}return n>0};
+function parseSong(text){
+  const L=String(text||'').replace(/\r/g,'').replace(/\t/g,'    ').replace(/\[\/?(ch|tab)\]/g,'').split('\n'),out=[],meta={};let tab=null,ch=false;
+  const push=o=>{tab=null;out.push({...o,ch})};
+  const inline=l=>{const seg=[];let c=null,b='',m,i=0;const re=/\[([^\]]+)\]/g;while(m=re.exec(l)){const p=parseC(m[1].trim());if(!p)continue;b+=l.slice(i,m.index);if(c||b)seg.push([c,b]);c=p;b='';i=re.lastIndex}b+=l.slice(i);if(c||b)seg.push([c,b]);return seg};
+  for(let i=0;i<L.length;i++){const l=L[i];let m;
+    if(m=/^\s*\{\s*([^:}]+)\s*:?\s*([^}]*)\}\s*$/.exec(l)){const k=m[1].trim().toLowerCase(),v=m[2].trim();
+      if(/^(soc|start_of_chorus)$/.test(k)){tab=null;ch=true;if(v)push({h:v})}else if(/^(eoc|end_of_chorus)$/.test(k)){tab=null;ch=false}
+      else if(/^(c|comment|ci|sov|start_of_verse)$/.test(k)){if(v)push({h:v})}else if({t:1,title:1,artist:1,st:1,subtitle:1,key:1,capo:1,tempo:1}[k])meta[{t:'title',st:'artist',subtitle:'artist'}[k]||k]=v;continue}
+    if(m=/^\s*(capo|key|tonart|tempo|bpm)\s*:\s*(.+)$/i.exec(l)){const k={tonart:'key',bpm:'tempo'}[m[1].toLowerCase()]||m[1].toLowerCase();meta[k]=m[2].trim();continue}
+    if(isTab(l)){if(!tab){tab={tab:[],ch:false};out.push(tab)}tab.tab.push(l);continue}
+    if(!l.trim()){if(tab)tab=null;else{ch=false;push({sp:1})}continue}
+    if((m=/^\s*\[([^\]]+)\]\s*:?\s*$/.exec(l))&&!parseC(m[1].trim())){ch=/^(ref|chorus|kör|hook)/i.test(m[1].trim());push({h:m[1].trim()});continue}
+    if(chordLine(l)){const nx=L[i+1],toks=[...l.matchAll(/\S+/g)];
+      if(nx&&nx.trim()&&!chordLine(nx)&&!isTab(nx)&&!/^\s*[\[{][^\]]*[\]}]\s*$/.test(nx)&&!toks.some(t=>t[0]==='|')){
+        const seg=[];let last=0,c=null;const pad=nx.padEnd(toks.at(-1).index+1);
+        for(const t of toks){const p=parseC(t[0].replace(/^\(|\)$/g,''));if(!p)continue;let at=t.index;while(pad[at]===' '&&pad.slice(at).trim())at++;const b=pad.slice(last,at);if(c||b)seg.push([c,b]);c=p;last=Math.max(last,at)}
+        seg.push([c,pad.slice(last).trimEnd()]);push({seg});i++}
+      else push({only:toks.map(t=>parseC(t[0].replace(/^\(|\)$/g,''))||t[0])});continue}
+    const seg=inline(l);if(seg.length&&seg.every(s=>!s[1].trim()))push({only:seg.map(s=>s[0]).filter(Boolean)});else push({seg});
+  }
+  while(out.length&&out[0].sp)out.shift();while(out.length&&out.at(-1).sp)out.pop();
+  const chords=[],s=new Set();for(const o of out)for(const c of(o.seg?o.seg.map(x=>x[0]):o.only||[]))if(c&&c.q!=null){const k=c.r+c.q+c.b;if(!s.has(k)){s.add(k);chords.push(c)}}
+  let last=null;for(const o of out)for(const c of(o.seg?o.seg.map(x=>x[0]):o.only||[]))if(c&&c.q!=null)last=c;
+  return{out,chords,meta,last};
+}
+
+/* ---------- ljud ---------- */
+let ac;const bufs={};
+/* iPhone tystar Web Audio i ljudlöst läge. Ett tyst, loopat ljudelement och ljudsessionen "playback" gör att appen hörs ändå. */
+let hush=null,want=0,warn=0;
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+const silent=()=>{const n=4000,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,16000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}))};
+const wake=()=>{if(!ac)return;if(ac.state!=='running')ac.resume().catch(()=>{});if(!mic&&hush?.paused)hush.play().catch(()=>{})};
+const audio=()=>{if(!mic)session('playback');if(!hush){hush=document.createElement('audio');hush.loop=true;hush.setAttribute('playsinline','');hush.setAttribute('x-webkit-airplay','deny');hush.src=silent()}
+  if(!ac||ac.state==='closed')ac=new(window.AudioContext||webkitAudioContext)();want=1;wake();clearTimeout(warn);warn=setTimeout(()=>{if(ac.state!=='running')toast('Ljudet är blockerat. Tryck en gång till.')},900);return ac};
+/* iOS släpper bara igång ljud när fingret lyfts, så försök igen då */
+for(const x of['touchend','pointerup','click'])document.addEventListener(x,()=>{if(want)wake()},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause();else if(want&&beat)wake()});
+function pluck(midi,at=0,vol=.5){try{const a=audio();let b=bufs[midi];
+  if(!b){const sr=a.sampleRate,fq=440*2**((midi-69)/12),N=sr/fq-.5,n=Math.floor(N),len=sr*2.6|0;b=a.createBuffer(1,len,sr);const d=b.getChannelData(0),r=new Float32Array(n+1);let lp=0;for(let i=0;i<=n;i++){lp=lp*.45+(Math.random()*2-1)*.55;r[i]=lp}
+    const fr=N-n,ring=new Float32Array(len);for(let i=0;i<len;i++){if(i<=n)ring[i]=r[i];else{const y=k=>ring[Math.max(0,k)];ring[i]=.4982*((1-fr)*y(i-n)+fr*y(i-n-1)+(1-fr)*y(i-n-1)+fr*y(i-n-2))}d[i]=ring[i]*Math.min(1,(len-i)/4000)}bufs[midi]=b}
+  const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(a.destination);s.start(a.currentTime+at)}catch{}}
+const strum=(f,tk,capo=0)=>{let n=0;f.forEach((x,i)=>{if(x>=0)pluck(TUN[tk||'std'][1][i]+x+capo,n++*.035,.55)})};
+function twang(i){document.querySelectorAll(`[data-line="${i}"]`).forEach(e=>{e.classList.remove('tw');e.getBoundingClientRect();e.classList.add('tw')})}
+
+/* ---------- ritningar ---------- */
+const dotName=(tk,i,f,fl)=>nn(TUN[tk][1][i]+f,fl);
+function neck(f,tk='std',fl,capo=0){
+  const L=S.prefs.left,W=720,H=214,x0=58,fw=(W-x0-8)/5,mx=Math.max(...f,0),mn=Math.min(...f.filter(x=>x>0),99),base=mx>5?mn:1,X=x=>L?W-x:x,Y=i=>26+(5-i)*32,B=barre(f);
+  const rect=(x,y,w,h,a)=>`<rect x="${L?W-x-w:x}" y="${y}" width="${w}" height="${h}" ${a}/>`;let o='';
+  o+=rect(x0,10,W-x0,H-20,'fill="#2a2220"')+rect(x0,10,W-x0,34,'fill="#352b28"')+rect(x0,H-44,W-x0,34,'fill="#1c1614"');
+  for(let k=0;k<5;k++){const n=base+k,c=x0+fw*(k+.5);if([3,5,7,9,15].includes(n))o+=`<circle cx="${X(c)}" cy="107" r="9" fill="#efe9df" opacity=".75"/>`;if(n===12)o+=`<circle cx="${X(c)}" cy="75" r="9" fill="#efe9df" opacity=".75"/><circle cx="${X(c)}" cy="139" r="9" fill="#efe9df" opacity=".75"/>`;
+    o+=rect(x0+fw*(k+1)-3,10,3,H-20,'fill="#d9d2cd"')+rect(x0+fw*(k+1),10,2,H-20,'fill="#7f726c"')}
+  o+=base===1?rect(x0-10,8,12,H-16,'fill="#f7efe6"'):`<text x="${X(x0+6)}" y="${H-1}" fill="#fbeedb" text-anchor="${L?'end':'start'}">Band ${base}</text>`+rect(x0-2,10,3,H-20,'fill="#d9d2cd"');
+  if(B){const s=f.map((v,i)=>v>0?i:-1).filter(i=>i>=0&&f[i]>=B),a=f.findIndex(v=>v===B),z=f.lastIndexOf(B);o+=rect(x0+fw*(B-base+.5)-9,Y(z)-9,18,Y(a)-Y(z)+18,'rx="9" fill="#e6b15e" opacity=".55"')}
+  f.forEach((v,i)=>{o+=`<g data-line="${i}">${rect(0,Y(i)-(6-i)*.32-.6,W,1.6+(5-i)*.64,`fill="${i<3?'#d39a5c':'#f0ebe8'}"`)}</g>`});
+  f.forEach((v,i)=>{const y=Y(i);if(v<0)o+=`<path d="M${X(24)-7} ${y-7}l14 14m0-14l-14 14" stroke="#fbeedb" stroke-width="3" stroke-linecap="round"/>`;
+    else{const cx=X(v===0?24:x0+fw*(v-base+.5));o+=`<circle cx="${cx}" cy="${y}" r="14.500" ${v===0?'fill="#2f0a04" stroke="#e6b15e" stroke-width="2.500"':'fill="#e6b15e"'}/><text x="${cx}" y="${y+5}" text-anchor="middle" fill="${v===0?'#fbeedb':'#2c0c04'}">${esc(dotName(tk,i,v,fl))}</text>`}
+    o+=`<rect data-pl="${i}" data-m="${v<0?TUN[tk][1][i]+capo:TUN[tk][1][i]+v+capo}" x="0" y="${y-16}" width="${W}" height="32" fill="transparent"/>`});
+  return `<div class="neck"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gitarrhals med greppet utritat. Dra över strängarna för att spela.">${o}</svg></div>`;
+}
+function box(f){const L=S.prefs.left,mx=Math.max(...f,0),mn=Math.min(...f.filter(x=>x>0),99),b=mx>4?mn:1,X=i=>L?85-(i*14+7):i*14+15,B=barre(f);let o='';
+  for(let i=0;i<6;i++)o+=`<path d="M${X(i)} 18V82" stroke="currentColor" opacity=".55"/>`;for(let k=0;k<5;k++)o+=`<path d="M${Math.min(X(0),X(5))} ${18+k*16}H${Math.max(X(0),X(5))}" stroke="currentColor" opacity=".55" ${k||b>1?'':'style="stroke-width:4;opacity:1"'}/>`;
+  if(b>1)o+=`<text x="${L?96:0}" y="31" text-anchor="${L?'end':'start'}" font-size="12" font-weight="600" fill="currentColor">${b}</text>`;
+  if(B)o+=`<path d="M${X(f.indexOf(B))} ${26+(B-b)*16}H${X(f.lastIndexOf(B))}" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>`;
+  f.forEach((v,i)=>{o+=v>0?`<circle cx="${X(i)}" cy="${26+(v-b)*16}" r="5.500" fill="currentColor"/>`:v===0?`<circle cx="${X(i)}" cy="9" r="3.500" fill="none" stroke="currentColor" stroke-width="1.500"/>`:`<path d="M${X(i)-3} 6l6 6m0-6l-6 6" stroke="currentColor" stroke-width="1.500"/>`});
+  return `<svg viewBox="0 0 96 86" aria-hidden="true">${o}</svg>`}
+
+/* ---------- data: sparas lokalt direkt och synkas när det går ---------- */
+const SAMPLES=[
+{id:'ex-auld',title:'Auld Lang Syne',artist:'Robert Burns, trad.',key:'G',bpm:84,strum:'N N U U N U',text:`[Vers]
+Should [G]auld acquaintance [D]be forgot,
+and [G]never brought to [C]mind?
+Should [G]auld acquaintance [D]be forgot,
+and [C]auld [D]lang [G]syne?
+
+[Refräng]
+For [G]auld lang [D]syne, my dear,
+for [G]auld lang [C]syne,
+we'll [G]tak a cup o' [D]kindness yet,
+for [C]auld [D]lang [G]syne.`},
+{id:'ex-vem',title:'Vem kan segla förutan vind',artist:'Trad.',key:'Am',bpm:92,text:`[Vers 1]
+[Am]Vem kan segla för[Dm]utan [Am]vind,
+[Dm]vem kan [G]ro utan [C]åror,
+[Dm]vem kan skiljas från [Am]vännen sin
+[E7]utan att fälla [Am]tårar?
+
+[Vers 2]
+[Am]Jag kan segla för[Dm]utan [Am]vind,
+[Dm]jag kan [G]ro utan [C]åror,
+[Dm]men ej skiljas från [Am]vännen min
+[E7]utan att fälla [Am]tårar.`},
+{id:'ex-grace',title:'Amazing Grace',artist:'John Newton, trad.',key:'G',bpm:76,beats:3,text:`[Vers 1]
+A[G]mazing [G7]grace, how [C]sweet the [G]sound
+that saved a wretch like [D]me.
+I [G]once was [G7]lost, but [C]now am [G]found,
+was [Em]blind, but [D]now I [G]see.
+
+[Vers 2]
+'Twas [G]grace that [G7]taught my [C]heart to [G]fear,
+and grace my fears re[D]lieved.
+How [G]precious [G7]did that [C]grace ap[G]pear
+the [Em]hour I [D]first be[G]lieved.`},
+{id:'ex-blues',title:'Blues i A, tolv takter',artist:'Övning',key:'A',bpm:100,text:`[Tolv takter]
+| A7 | D7 | A7 | A7 |
+| D7 | D7 | A7 | A7 |
+| E7 | D7 | A7 | E7 |`},
+{id:'ex-plock',title:'Plockövning i C',artist:'Övning',key:'C',bpm:72,text:`[C till Am]
+e|-----0-------0---|-----0-------0---|
+B|---1---1---1---1-|---1---1---1---1-|
+G|-0-------0-------|-2-------2-------|
+D|-----------------|-----------------|
+A|-3-------3-------|-0-------0-------|
+E|-----------------|-----------------|
+
+[Samma grepp som komp]
+C  Am  C  Am`}];
+const KEY='plektrum.v1',load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+const had=!!load(),S=Object.assign({items:{},prefs:{}},load());S.prefs.last??={};
+for(const s of SAMPLES)S.items[s.id]??={kind:'song',u:0,ex:1,...s};
+S.items['ex-lista']??={kind:'list',id:'ex-lista',u:0,ex:1,title:'Nyårsafton',songs:['ex-auld','ex-vem','ex-grace']};
+let ft;const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}if(FS){clearTimeout(ft);ft=setTimeout(()=>FS.writeFile({path:'qsing.json',directory:'LIBRARY',data:b64(JSON.stringify(S))}).catch(()=>{}),600)}};
+/* iOS kan rensa webbdata, därför finns en kopia som fil att läsa tillbaka */
+const restore=async()=>{if(!FS)return;try{const t=new TextDecoder().decode(unb64((await FS.readFile({path:'qsing.json',directory:'LIBRARY'})).data)),o=JSON.parse(t);let ch=0;for(const x of Object.values(o.items||{}))if(!S.items[x.id]||(x.u||0)>(S.items[x.id].u||0)){S.items[x.id]=x;ch=1}if(!had)Object.assign(S.prefs,o.prefs);if(ch||!had){local();render(1)}}catch{}};
+let col=null,sync='Sparas på den här enheten';const queue=new Set(),timers={};let running=0;
+async function push(id){if(!col)return;queue.add(id);if(running)return;running=1;let miss=0;while(queue.size&&miss<6){const k=queue.values().next().value;queue.delete(k);try{await col.doc(k).set(JSON.parse(JSON.stringify(S.items[k])));miss=0;sync='Sparat och synkat'}catch{queue.add(k);miss++;sync='Kunde inte synka just nu. Allt finns kvar på enheten.';await new Promise(r=>setTimeout(r,1500*miss))}await new Promise(r=>setTimeout(r,60))}running=0}
+const norm=s=>String(s||'').replace(/\([^)]*\)/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),same=(a,b)=>norm(a.title)===norm(b.title)&&norm(a.artist)===norm(b.artist);
+const empty=s=>!String(s.text||'').trim();
+/* tom låt i listan som det här låtbladet hör till */
+const slot=d=>{const e=all('song').filter(s=>empty(s)&&s.id!==d.id),t=e.filter(s=>norm(s.title)===norm(d.title)&&norm(d.title));return t.find(s=>same(s,d))||(t.length===1?t[0]:null)};
+const save=(it,slow)=>{it.u=Date.now();S.items[it.id]=it;local();clearTimeout(timers[it.id]);timers[it.id]=setTimeout(()=>push(it.id),slow?1500:50)};
+const all=k=>Object.values(S.items).filter(x=>x.kind===k&&!x.del),get=id=>{const x=S.items[id];return x&&!x.del?x:null},uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let dl=null;
+(async()=>{try{if(!window.claude?.use)return;claude.use('downloads').then(d=>{dl=d});const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;col=db.collection('data/users/'+id);
+  col.onSnapshot(sn=>{let ch=0;const seen={},bunch=[];for(const d of sn.docs){const r=JSON.parse(JSON.stringify(d.data()));if(!r.id||!r.kind)continue;if(r.kind==='batch'){bunch.push(r);continue}seen[r.id]=r.u||0;const m=S.items[r.id];if(!m||(r.u||0)>(m.u||0)){S.items[r.id]=r;ch=1}}
+    for(const b of bunch)for(const x of b.items||[]){seen[x.id]=Math.max(seen[x.id]??0,b.u);if(S.items[x.id])continue;const m=all('song').find(s=>!empty(s)&&same(s,x));if(m){if(m.fav==null){m.fav=true;save(m)}continue}S.items[x.id]={text:'',tuning:'std',...x,kind:'song',fav:true,u:b.u};ch=1}
+    if(!sn.metadata?.fromCache){sync='Sparat och synkat';for(const m of Object.values(S.items))if(m.u>(seen[m.id]??0))push(m.id)}
+    if(ch){local();if(['lib','lists','list'].includes(R.v)&&document.activeElement?.id!=='q')render(1)}},()=>{sync='Kunde inte synka just nu. Allt finns kvar på enheten.'})}catch{}})();
+
+/* ---------- vyer ---------- */
+let R={v:'lib',q:'',f:'alla',ch:0,vo:0},hist=[];
+const TABS=[['lib','songs','Låtar'],['lists','list','Listor'],['tune','fork','Stäm'],['met','met','Metronom'],['chords','grid','Ackord']];
+const go=(o,keep)=>{if(!keep)hist.push({...R,st:view.scrollTop});stopScroll();stopMic();document.body.classList.remove('stage');R={...R,...o};render();view.scrollTop=0};
+const back=()=>{stopScroll();stopMic();document.body.classList.remove('stage');const h=hist.pop()||{v:'lib'};R={...R,...h};render();view.scrollTop=h.st||0};
+const info=s=>{const p=parseSong(s.text),v=s.v||{},key=parseC(s.key||'')||p.last,sc=+s.capo||0,tr=v.tr||0,cp=v.cp??sc,sh=sc-cp+tr,sk=key&&trC(key,sh),fl=flatKey(sk),snd=key&&trC({...key,b:null},sc+tr);
+  return{p,v,sh,cp,tr,fl,key:snd?nn(snd.r,flatKey(snd))+(simp(snd.q)==='m'?'m':''):'–',chords:[...new Map(p.chords.map(c=>{const x=trC(c,sh,v.simple);return[nameC(x,fl),x]})).values()]}};
+const latest=()=>{for(const[id]of Object.entries(S.prefs.last).sort((a,b)=>b[1]-a[1])){const s=get(id);if(s&&!empty(s)&&info(s).chords.length)return s}return get('ex-auld')||all('song').find(s=>!empty(s)&&info(s).chords.length)};
+const songRow=(s,x='')=>{const i=info(s);return `<li class="song"><button data-a="open" data-id="${esc(s.id)}"><strong>${esc(s.title||'Utan titel')}</strong><small>${esc(s.artist||'Okänd artist')}</small>${i.chords.length?`<em>${i.chords.slice(0,4).map(c=>esc(nameC(c,i.fl))).join(' ')}</em>`:empty(s)?'':'<em>Tab</em>'}</button>${x}</li>`};
+const ugUrl=q=>'https://www.ultimate-guitar.com/search.php?search_type=title&value='+encodeURIComponent(q);
+function songList(){const q=R.q.trim().toLowerCase();let a=all('song').filter(s=>(R.f!=='fav'||s.fav)&&(R.f!=='ack'||!empty(s))&&(R.f!=='nyss'||S.prefs.last[s.id])&&(!q||[s.title,s.artist,s.text].join(' ').toLowerCase().includes(q)));
+  a.sort((x,y)=>R.f==='nyss'?(S.prefs.last[y.id]||0)-(S.prefs.last[x.id]||0):S.prefs.sort==='artist'?(x.artist||'').localeCompare(y.artist||'','sv')||(x.title||'').localeCompare(y.title||'','sv'):S.prefs.sort==='ny'?String(y.saved||'9').localeCompare(String(x.saved||'9')):(x.title||'').localeCompare(y.title||'','sv'));const nt=a.filter(s=>!empty(s)).length;
+  return (a.length&&nt<a.length?`<p class="note" style="padding:8px 0 2px">${nt} av ${a.length} låtar har ackord</p>`:'')+(a.length?`<ul>${a.map(s=>songRow(s,`<button class="ib ${s.fav?'on':''}" data-a="fav" data-id="${esc(s.id)}" aria-pressed="${!!s.fav}" aria-label="Favorit" style="color:var(--chord)">${ic('heart')}</button>`)).join('')}</ul>`:`<div class="empty"><h2>${q?'Ingen låt matchar':R.f==='nyss'?'Inget spelat än':R.f==='ack'?'Inga ackord än':'Inga favoriter än'}</h2><p class="note">${q?'Lägg in den själv, eller leta upp ackorden först.':R.f==='nyss'?'Öppna en låt så hamnar den här.':R.f==='ack'?'Tryck på plus och hämta ett låtblad.':'Tryck på hjärtat vid en låt så hamnar den här.'}</p></div>`)
+  +(q?`<p class="row" style="padding:18px 0"><button class="btn" data-a="new">${ic('plus')}Lägg till låt</button><a class="btn lt" target="_blank" rel="noopener" href="${esc(ugUrl(R.q))}">Sök på Ultimate Guitar</a></p>`:Object.values(S.items).some(s=>s.ex&&!s.del)?'<p class="note" style="padding:16px 0 28px">Fem låtar med ackord och listan Nyårsafton är exempel. Ta bort dem när du vill.</p>':'')}
+const ACC='.pdf,.txt,.pro,.cho,.chordpro,.crd,application/pdf,image/*,text/plain';
+const wide=matchMedia('(min-width:900px) and (min-height:540px)');
+const V={
+lib(){const l=latest();let c='';
+  if(l){const i=info(l);if(i.chords.length){const k=clamp(R.ch,0,i.chords.length-1),x=i.chords[k];c=`<section class="cont"><div class="pad"><div class="t"><h2>${esc(l.title)}</h2><button class="btn b" data-a="open" data-id="${esc(l.id)}">${ic('play')}Spela</button></div><div class="chips">${i.chords.map((c,n)=>`<button class="chip" data-a="hch" data-n="${n}" aria-pressed="${n===k}">${esc(nameC(c,i.fl))}</button>`).join('')}</div></div></section>${neck(voicings(x,l.tuning)[0],l.tuning||'std',i.fl,i.cp)}`}}
+  return `<header class="head"><div class="bar brand"><img src="logo.png" alt="" width="52" height="72"><h1>Qsing</h1><span class="sp"></span>${ib('new','plus','Lägg till låt')}${ib('settings','gear','Inställningar')}</div><div class="search">${ic('search')}<input id="q" type="search" placeholder="Titel, artist eller textrad" aria-label="Sök låt" value="${esc(R.q)}" autocomplete="off"></div></header>${c}
+  <div class="pad"><div class="chips" style="padding-block:16px 4px">${[['alla','Alla'],['ack','Med ackord'],['fav','Favoriter'],['nyss','Senast spelade']].map(([k,n])=>`<button class="chip" data-a="filter" data-f="${k}" aria-pressed="${R.f===k}">${n}</button>`).join('')}</div><div class="sort"><label for="sort">Sortera efter</label><select id="sort">${[['titel','titel'],['artist','artist'],['ny','senast sparad']].map(([k,n])=>`<option value="${k}" ${k===(S.prefs.sort||'titel')?'selected':''}>${n}</option>`).join('')}</select></div><div id="list">${songList()}</div></div>`},
+song(){const s=get(R.id);if(!s)return V.lib();const i=info(s),fs=i.v.fs||18,p=(c,o='')=>{const x=trC(c,i.sh,i.v.simple);return `<button data-a="chord" data-c="${esc(JSON.stringify(x))}">${esc(nameC(x,i.fl))}</button>`};
+  const line=o=>{if(o.only)return `<div class="ln only">${o.only.map(c=>c.q!=null?`<span class="s">${p(c)}</span>`:`<span class="br">${esc(c)}</span>`).join('')}</div>`;
+    let h='',w='';const any=o.seg.some(x=>x[0]);const fl=()=>{if(w)h+=`<span class="w">${w}</span>`;w=''};
+    for(const[c,t]of o.seg){const parts=t.split(/( +)/);let first=true;for(const x of parts){if(/^ +$/.test(x)){if(first&&c){w+=`<span class="s">${p(c)}&nbsp;</span>`;first=false}fl();h+=' ';continue}if(!x&&!(first&&c&&parts.length===1))continue;w+=`<span class="s">${first&&c?p(c):''}${esc(x)||'&nbsp;'}</span>`;first=false}}fl();return `<div class="ln" ${any?'':'style="margin-bottom:.1em"'}>${h}</div>`};
+  let body='',ch=false,kp=false;const end=()=>{if(kp)body+='</div>';kp=false};
+  for(const o of i.p.out){if(!!o.ch!==ch){end();body+=o.ch?'<div class="chorus">':'</div>';ch=!!o.ch}
+    if(o.h!=null){end();body+=`<div class="keep"><h3>${esc(o.h)}</h3>`;kp=true}else if(o.sp)body+='<div class="ln"></div>';else{body+=o.tab?`<pre>${esc(o.tab.join('\n'))}</pre>`:line(o);end()}}end();if(ch)body+='</div>';
+  const wd=wide.matches&&!empty(s),tt=`<h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.tuning&&s.tuning!=='std'?`, stämning ${esc(TUN[s.tuning][0])}`:''}</p>`,grip=!!S.prefs.grip;
+  const st=(a,b,l,k)=>`<div class="step"><button data-a="${k}" data-d="-1" aria-label="${l} ner">−</button><span><b>${b}</b><small>${l}</small></span><button data-a="${k}" data-d="1" aria-label="${l} upp">+</button></div>`;
+  return `<header class="head"><div class="bar">${ib('back','back','Tillbaka')}${wd?`<div class="tt">${tt}</div>`:'<span class="sp"></span>'}<button class="ib ${s.fav?'on':''}" data-a="fav" data-id="${esc(s.id)}" aria-pressed="${!!s.fav}" aria-label="Favorit">${ic('heart')}</button>${ib('tolist','list','Lägg i spellista')}${ib('edit','edit','Redigera')}</div>${wd?'':tt}
+  ${empty(s)?`</header><div class="pad todo" style="padding-block:24px"><h2>Ackorden saknas än</h2><p>Leta upp låten, spara den som PDF och hämta in filen här.${s.ver>1?` Du hade sparat version ${+s.ver}.`:''}</p><a class="btn" target="_blank" rel="noopener" href="${esc(ugUrl((s.artist||'')+' '+(s.title||'')))}">Sök på Ultimate Guitar</a><label class="btn lt">Hämta från PDF, bild eller textfil<input id="s-file" type="file" accept="${ACC}"></label><button class="btn lt" data-a="edit">Skriv eller klistra in</button></div>`:`<div class="ctl"><div class="steps">${st('',esc(i.key),'Tonart','tr')}${st('',i.cp||'0','Capo','cp')}${st('',fs,'Text','fs')}</div>
+  ${i.chords.length?`<div class="row" style="margin-top:12px"><button class="btn b" data-a="easy">Lättaste greppen</button><button class="btn" style="background:var(--deep)" data-a="simple" aria-pressed="${!!i.v.simple}">${i.v.simple?'Fulla ackord':'Förenkla ackord'}</button><button class="btn" style="background:var(--deep)" data-a="grip" aria-pressed="${grip}">${grip?'Dölj grepp':'Visa grepp'}</button>${i.v.tr||i.v.cp!=null&&i.v.cp!==(+s.capo||0)||i.v.simple?`<button class="btn" style="background:var(--deep)" data-a="reset">Återställ</button>`:''}</div>`:''}</div></header><div class="two">
+  ${grip&&i.chords.length?`<div class="minis">${i.chords.map(c=>`<button class="mini" data-a="chord" data-c="${esc(JSON.stringify(c))}">${esc(nameC(c,i.fl))}${box(voicings(c,s.tuning)[0]||[-1,-1,-1,-1,-1,-1])}</button>`).join('')}</div>`:''}
+  <div class="page" id="page"><article class="${wd?'':'pad '}sheet" style="font-size:${fs}px">${s.strum?`<div class="strum"><span>Komp</span>${[...s.strum.toUpperCase()].map(c=>'ND'.includes(c)?ic('down'):c==='U'?ic('up'):c==='-'?'<span>–</span>':'').join('')}</div>`:''}${body||'<p class="note">Låten är tom. Tryck på pennan för att lägga in text och ackord.</p>'}${/^https:\/\//.test(s.src||'')?`<p style="margin-top:26px;font-size:16px"><a style="color:var(--chord)" target="_blank" rel="noopener" href="${esc(s.src)}">Öppna källan</a></p>`:''}</article></div></div>`}`},
+edit(){const d=R.draft,inp=(k,l,x='')=>`<div class="f"><label for="e-${k}">${l}</label><input id="e-${k}" data-k="${k}" value="${esc(d[k])}" autocomplete="off" ${x}></div>`;
+  return `<header class="head"><div class="bar">${ib('back','back','Avbryt')}<span class="sp"></span><button class="btn b" data-a="savesong">Spara låt</button></div><h1>${get(d.id)?'Redigera låt':'Ny låt'}</h1></header><div class="pad form"><div class="imp"><label class="btn">${ic('down')}<span>Hämta från PDF, bild eller textfil</span><input id="e-file" type="file" accept="${ACC}" ${get(d.id)?'':'multiple'}></label>${get(d.id)?'':'<span class="note">Du kan välja flera filer på en gång.</span>'}<div id="e-prog" hidden><span></span><div><i></i></div></div>${R.scan?'<p>Avläst ur en bild. Jämför gärna ackorden med originalet innan du sparar.</p>':''}</div>${inp('title','Titel')}${inp('artist','Artist')}
+  <div class="f"><label for="e-text">Text och ackord</label><textarea id="e-text" data-k="text" spellcheck="false" autocapitalize="off" placeholder="Klistra in med ackorden ovanför texten,&#10;eller skriv [Am] mitt i raden.&#10;&#10;[Refräng] på egen rad blir en rubrik.">${esc(d.text)}</textarea><p class="note" id="found" style="margin-top:6px">${found(d.text)}</p></div>
+  
+  <div class="f2 q">${inp('key','Tonart','placeholder="G"')}${inp('capo','Capo','type="number" min="0" max="11" inputmode="numeric"')}${inp('bpm','Tempo, slag/min','type="number" min="30" max="260" inputmode="numeric"')}${inp('beats','Slag per takt','type="number" min="2" max="12" inputmode="numeric" placeholder="4"')}</div>
+  <div class="f"><label for="e-tuning">Stämning</label><select id="e-tuning" data-k="tuning">${Object.entries(TUN).map(([k,t])=>`<option value="${k}" ${k===(d.tuning||'std')?'selected':''}>${t[0]}</option>`).join('')}</select></div>
+  ${inp('strum','Komp (N = ner, U = upp)','placeholder="N N U U N U"')}${inp('src','Länk till källa','type="url" placeholder="https://"')}
+  ${get(d.id)?'<div><button class="btn lt" data-a="delsong">Ta bort låten</button></div>':''}</div>`},
+lists(){const a=all('list').sort((x,y)=>x.title.localeCompare(y.title,'sv'));return `<header class="head"><div class="bar"><h1>Spellistor</h1><span class="sp"></span>${ib('newlist','plus','Ny spellista')}</div></header><div class="pad">${a.length?`<ul>${a.map(l=>{const n=l.songs.filter(get);return `<li class="song"><button data-a="openlist" data-id="${esc(l.id)}"><strong>${esc(l.title)}</strong><small>${esc(n.slice(0,3).map(x=>get(x).title).join(', '))||'Tom lista'}</small><em>${n.length} ${n.length===1?'låt':'låtar'}</em></button></li>`}).join('')}</ul>`:`<div class="empty"><h2>Inga spellistor</h2><p class="note">Samla låtar till en spelkväll och bläddra mellan dem.</p><button class="btn" data-a="newlist">Ny spellista</button></div>`}</div>`},
+list(){const l=get(R.lid);if(!l)return V.lists();const n=l.songs.filter(get);return `<header class="head"><div class="bar">${ib('back','back','Tillbaka')}<span class="sp"></span>${ib('renlist','edit','Byt namn')}${ib('dellist','x','Ta bort listan')}</div><h1>${esc(l.title)}</h1><div class="row" style="margin-top:16px">${n.length?`<button class="btn b" data-a="open" data-id="${esc(n[0])}" data-list="1">${ic('play')}Spela igenom</button>`:''}<button class="btn" style="background:var(--deep)" data-a="pick">${ic('plus')}Lägg till låtar</button></div></header>
+  <div class="pad">${n.length?`<ol>${n.map((id,k)=>songRow(get(id),`${ib('mv','up','Flytta upp',`data-n="${k}" ${k?'':'disabled style="opacity:.25"'}`)}${ib('rmv','x','Ta bort ur listan',`data-n="${k}"`)}`).replace('data-a="open"','data-a="open" data-list="1"')).join('')}</ol>`:'<div class="empty"><h2>Listan är tom</h2><p class="note">Lägg till låtar i den ordning du vill spela dem.</p></div>'}</div>`},
+tune(){const tk=S.prefs.tun||'std',T=TUN[tk][1];return `<header class="head"><h1>Stäm gitarren</h1><div class="read" id="read"><b id="tn">${mic?'…':ic('fork').replace('class="i"','class="i" style="width:72px;height:72px"')}</b><div class="cent" id="ct" ${mic?'':'hidden'}><i style="left:50%"></i></div><span id="tt">${esc(R.micmsg||(mic?'Slå an en sträng':'Tryck på en sträng för att höra tonen'))}</span></div><div class="mid"><button class="btn b" data-a="mic">${ic('mic')}${mic?'Stäng av mikrofonen':'Lyssna med mikrofonen'}</button></div></header>
+  <div class="pad" style="padding-block:18px 30px"><div class="chips">${Object.entries(TUN).map(([k,t])=>`<button class="chip" data-a="tun" data-k="${k}" aria-pressed="${k===tk}">${t[0]}</button>`).join('')}</div><div style="margin-top:10px">${T.map((m,i)=>`<button class="str" data-a="ref" data-m="${m}" data-i="${i}"><b>${nn(m,tk==='half')}</b><i data-line="${i}" style="height:${7-i}px"></i><span class="note">${(440*2**((m-69)/12)).toFixed(1).replace('.',',')} Hz</span></button>`).join('')}</div></div>`},
+met(){const m=S.prefs.met??={bpm:92,beats:4};return `<header class="head mid" style="padding-bottom:32px"><h1 style="text-align:left">Metronom</h1><div class="beats" id="beats">${pick(m.beats)}</div><div class="bpm" id="bpm">${m.bpm}</div><p>slag i minuten</p><div class="row" style="justify-content:center;margin-top:18px;flex-wrap:nowrap"><button class="btn" style="background:var(--deep)" data-a="bpm" data-d="-1">−1</button><button class="play" style="width:76px;height:76px" data-a="metro" aria-label="Starta eller stoppa">${ic(beat?'pause':'play')}</button><button class="btn" style="background:var(--deep)" data-a="bpm" data-d="1">+1</button></div></header>
+  <div class="pad" style="padding-block:20px 40px;display:grid;gap:20px"><div><label for="mr"><b>Tempo</b></label><input id="mr" type="range" min="30" max="240" value="${m.bpm}"></div><div class="row"><button class="btn" data-a="tap" style="flex:1;min-height:64px;font-size:18px;border-radius:18px">Knacka takten här</button></div><div><b>Slag per takt</b><div class="chips" style="margin-top:8px">${[2,3,4,5,6,7].map(n=>`<button class="chip" data-a="beats" data-n="${n}" aria-pressed="${n===m.beats}">${n}</button>`).join('')}</div></div></div>`},
+chords(){const r=R.r??0,q=R.cq??'',c={r,q,b:null},vs=voicings(c),k=clamp(R.vo,0,vs.length-1);const QS=[['','Dur'],['m','Moll'],['7','7'],['m7','m7'],['maj7','maj7'],['sus2','sus2'],['sus4','sus4'],['add9','add9'],['6','6'],['9','9'],['dim','dim'],['aug','aug'],['5','5'],['m7b5','m7b5']],iv=Q[normQ(q)],fl=[0,1,3,5,8,10].includes(r)||[2,7].includes(r)&&iv.includes(3);
+  return `<header class="head"><div class="bar" style="margin:0"><h1>${esc(nameC(c,fl))}</h1><span class="sp"></span><button class="btn b" data-a="strumv">${ic('play')}Spela</button></div><p>${Q[normQ(q)].map(x=>nn(r+x,fl)).join(', ')}</p></header>${neck(vs[k],'std',fl)}
+  <div class="pad" style="padding-block:18px 40px"><div class="chips">${SH.map((_,n)=>`<button class="chip" data-a="root" data-n="${n}" aria-pressed="${n===r}">${esc(nn(n,[1,3,8,10].includes(n)))}</button>`).join('')}</div><div class="chips" style="margin-top:10px">${QS.map(([v,n])=>`<button class="chip" data-a="qual" data-q="${v}" aria-pressed="${v===q}">${n}</button>`).join('')}</div><div class="vo">${vs.map((f,n)=>`<button class="mini" data-a="vo" data-n="${n}" aria-pressed="${n===k}" aria-label="Grepp ${n+1}">${box(f)}</button>`).join('')}</div></div>`},
+settings(){return `<header class="head"><div class="bar">${ib('back','back','Tillbaka')}</div><h1>Inställningar</h1></header><div class="pad" style="padding-block:10px 40px"><label class="tog">Vänsterhänt gitarr<input id="p-left" type="checkbox" data-p="left" ${S.prefs.left?'checked':''}></label><label class="tog">Skriv H i stället för B<input id="p-h" type="checkbox" data-p="h" ${S.prefs.h?'checked':''}></label>
+  <h2 style="margin:28px 0 6px">Dina låtar</h2><p class="note" style="margin-bottom:14px">${sync}. ${NAT?'Spara en säkerhetskopia ibland, eller för att flytta låtarna till en annan enhet.':'Säkerhetskopian kan läsas in i iPhone- och iPad-appen.'}</p><div class="row">${dl||NAT?'<button class="btn" data-a="export">Spara säkerhetskopia</button>':'<button class="btn" data-a="copy">Kopiera säkerhetskopia</button>'}<label class="btn lt">Läs in kopia<input id="p-file" type="file" accept=".json,application/json" hidden></label><button class="btn lt" data-a="pastebk">Klistra in kopia</button></div>
+  ${window.claude?.use?'<h2 style="margin:28px 0 10px">Dela Qsing</h2><claude-share></claude-share><p class="note" style="margin-top:8px">Dina låtar följer inte med. Den som öppnar appen får en egen låtbok.</p>':''}</div>`}};
+const found=t=>{const p=parseSong(t);return p.chords.length?'Hittade '+p.chords.map(c=>esc(nameC(c,false))).join(', '):'Inga ackord hittade än'};
+const pick=n=>Array.from({length:n},()=>'<svg viewBox="0 0 44 50" aria-hidden="true"><path d="M22 49C15 49 1 22 1 12 1 4 11 1 22 1s21 3 21 11c0 10-14 37-21 37z"/></svg>').join('');
+function render(keep){const st=view.scrollTop,sl=$('#page')?.scrollLeft||0;view.innerHTML=(V[R.v]||V.lib)();if(keep)view.scrollTop=st;
+  const inS=R.v==='song'&&!!get(R.id)&&(!empty(get(R.id))||!!R.inlist);document.body.classList.toggle('insong',inS);bars();Own?.keepAwake({on:inS}).catch(()=>{});if(inS){dock();const g=$('#page');if(paged()){if(keep){g.scrollLeft=sl;snapCol(0)}let q;g.addEventListener('scroll',()=>{pageNo();clearTimeout(q);q=setTimeout(()=>snapCol(1),160)},{passive:true});pageNo()}}
+  $('#nav').innerHTML=TABS.map(([v,i,n])=>`<button data-a="tab" data-v="${v}" ${v===R.v||v==='lists'&&R.v==='list'||v==='lib'&&['edit','settings'].includes(R.v)?'aria-current="page"':''}>${ic(i)}${n}</button>`).join('')}
+/* sidor: en sida är två spalter, man kan bläddra en spalt i taget */
+const paged=()=>R.v==='song'&&wide.matches&&!!$('#page');
+const geo=()=>{const g=$('#page'),w=(g.clientWidth+44)/2,max=g.scrollWidth-g.clientWidth;return{g,w,max,at:Math.round(g.scrollLeft/w),last:Math.round(max/w)}};
+const toCol=(n,sm=1)=>{const{g,w,last}=geo();g.scrollTo({left:clamp(n,0,last)*w,behavior:sm&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'})};
+const snapCol=sm=>{if(!paged())return;const{g,w,at}=geo();if(Math.abs(g.scrollLeft-at*w)>2)toCol(at,sm)};
+const pageNo=()=>{const e=$('#pgn');if(!e||!paged())return;const{at,last}=geo();e.textContent=last?`${Math.ceil(at/2)+1} av ${Math.ceil(last/2)+1}`:'1 av 1';$('[data-a=turn][data-d="-1"]').disabled=at<=0;$('[data-a=turn][data-d="1"]').disabled=at>=last};
+wide.addEventListener('change',()=>{if(scr)toggleScroll();if(R.v==='song')render()});addEventListener('resize',()=>{if(paged()){snapCol(0);pageNo()}});document.fonts?.ready.then(()=>pageNo());
+function dock(){const s=get(R.id),v=s.v||{};let n='';if(R.inlist){const l=get(R.lid),a=(l?.songs||[]).filter(get),k=a.indexOf(R.id);if(k>=0)n=`<div class="nx"><button data-a="jump" data-id="${esc(a[k-1]||'')}" ${k?'':'disabled'}>Förra</button><button data-a="jump" data-id="${esc(a[k+1]||'')}" ${a[k+1]?'':'disabled'}>${a[k+1]?'Nästa: '+esc(get(a[k+1]).title):'Sista låten'}</button></div>`}
+  const pg=paged();$('#dock').innerHTML=(pg?'<div class="turn"><i id="tb"></i></div>':'')+n+`<div class="r"><button class="play" data-a="scroll" aria-label="${scr?'Stoppa':'Starta'} ${pg?'bläddring':'rullning'}">${ic(scr?'pause':'play')}</button><label for="sp">${pg?'Automatisk bläddring':'Rullning'}<input id="sp" type="range" min="1" max="20" value="${v.sp||5}"></label>${pg?`<div class="pgs"><button class="ib" data-a="turn" data-d="-1" aria-label="Förra sidan">${ic('back')}</button><span id="pgn"></span><button class="ib" data-a="turn" data-d="1" aria-label="Nästa sida" style="transform:scaleX(-1)">${ic('back')}</button></div>`:''}<button class="ib" data-a="songmet" aria-pressed="${!!beat}" aria-label="Metronom" style="${beat?'color:var(--gold)':''}">${ic('met')}</button>${ib('stage','full','Scenläge')}</div>`;pageNo()}
+const sheet=(t,h)=>{dlg.innerHTML=`<div class="in"><div class="top"><h2>${t}</h2>${ib('close','x','Stäng')}</div>${h}</div>`;if(!dlg.open)dlg.showModal()};
+let tt;const toast=(m,u)=>{const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${u?'<button>Ångra</button>':''}`;e.className='on';if(u)e.querySelector('button').onclick=()=>{u();e.className=''};clearTimeout(tt);tt=setTimeout(()=>e.className='',u?6000:2500)};
+let cs=null;function chordSheet(c,k=0){const s=R.v==='song'?get(R.id):null,i=s&&info(s),vs=voicings(c,s?.tuning);k=mod(k,vs.length||1);cs={c,k};if(!vs[k])return;
+  sheet(esc(nameC(c,i?.fl)),`<div style="margin-inline:-18px">${neck(vs[k],s?.tuning||'std',i?.fl,i?.cp||0)}</div><div class="row" style="justify-content:space-between;margin-top:16px"><button class="btn lt" data-a="cv" data-d="-1">Förra</button><span class="note">Grepp ${k+1} av ${vs.length}</span><button class="btn lt" data-a="cv" data-d="1">Nästa</button></div>`);strum(vs[k],s?.tuning,i?.cp||0)}
+
+/* ---------- rullning ---------- */
+let scr=null,wl=null;
+function stopScroll(){if(scr){cancelAnimationFrame(scr.r);scr=null;try{wl?.release()}catch{}wl=null}if(beat&&R.v==='song')metro(false)}
+function toggleScroll(){if(scr){cancelAnimationFrame(scr.r);scr=null;try{wl?.release()}catch{}wl=null;dock();return}
+  if(paged()&&!geo().last){toast('Hela låten får plats på skärmen');return}
+  navigator.wakeLock?.request('screen').then(l=>{wl=l},()=>{});
+  if(paged()){if(geo().at>=geo().last)toCol(0);scr={t:performance.now(),d:0};const f=t=>{if(!scr)return;if(!paged()){toggleScroll();return}const v=get(R.id)?.v||{},H=$('#page').clientHeight;scr.d+=Math.min(.1,(t-scr.t)/1000)*(3+(v.sp||5)*3);scr.t=t;const b=$('#tb');if(b)b.style.width=Math.min(100,scr.d/H*100)+'%';if(scr.d>=H){scr.d=0;const{at,last}=geo();toCol(at+1);if(at+1>=last){toggleScroll();return}}scr.r=requestAnimationFrame(f)};scr.r=requestAnimationFrame(f);dock();return}
+  scr={p:view.scrollTop,t:performance.now()};const f=t=>{if(!scr)return;const v=get(R.id)?.v||{},dt=Math.min(.1,(t-scr.t)/1000);scr.t=t;if(Math.abs(view.scrollTop-scr.p)>3)scr.p=view.scrollTop;scr.p+=dt*(3+(v.sp||5)*3);view.scrollTop=scr.p;if(view.scrollTop>=view.scrollHeight-view.clientHeight-1){toggleScroll();return}scr.r=requestAnimationFrame(f)};scr.r=requestAnimationFrame(f);dock()}
+
+/* ---------- metronom ---------- */
+let beat=null,taps=[];
+function metro(on,o){if(beat){clearInterval(beat.iv);beat=null}if(!on)return;const a=audio();beat={n:0,t:a.currentTime+.08,o};
+  const tick=()=>{if(!beat)return;const c=beat.o();while(beat.t<a.currentTime+.12){const n=beat.n%c.beats,os=a.createOscillator(),g=a.createGain();os.frequency.value=n?1050:1580;g.gain.setValueAtTime(.0001,beat.t);g.gain.exponentialRampToValueAtTime(n?.35:.6,beat.t+.002);g.gain.exponentialRampToValueAtTime(.0001,beat.t+.06);os.connect(g).connect(a.destination);os.start(beat.t);os.stop(beat.t+.07);
+    setTimeout(()=>{document.querySelectorAll('#beats svg').forEach((e,i)=>e.classList.toggle('on',!!beat&&i===n))},Math.max(0,(beat.t-a.currentTime)*1000));beat.t+=60/c.bpm;beat.n++}};beat.iv=setInterval(tick,30);tick()}
+const setBpm=b=>{S.prefs.met.bpm=clamp(Math.round(b),30,240);local();if($('#bpm')){$('#bpm').textContent=S.prefs.met.bpm;$('#mr').value=S.prefs.met.bpm}};
+
+/* ---------- stämapparat (YIN) ---------- */
+let mic=null;
+function pitch(b,sr){const W=1500,mx=Math.min(b.length-W,Math.ceil(sr/60)),d=new Float32Array(mx);let e=0;for(let i=0;i<W;i++)e+=b[i]*b[i];if(e/W<1e-5)return 0;let run=0;
+  for(let t=1;t<mx;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}run+=s;d[t]=s*t/run}
+  for(let t=Math.floor(sr/500);t<mx-1;t++)if(d[t]<.13){while(t+1<mx-1&&d[t+1]<d[t])t++;const a=d[t-1],c=d[t+1],q=a+c-2*d[t];return sr/(t+(q?(a-c)/(2*q):0))}return 0}
+function stopMic(){if(!mic)return;clearInterval(mic.iv);mic.s.getTracks().forEach(t=>t.stop());mic=null;session('playback')}
+async function startMic(){try{const a=audio();hush.pause();session('play-and-record');const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),an=a.createAnalyser();an.fftSize=4096;a.createMediaStreamSource(s).connect(an);const b=new Float32Array(4096),hs=[];R.micmsg='';
+  mic={s,iv:setInterval(()=>{an.getFloatTimeDomainData(b);const f=pitch(b,a.sampleRate);if(!f||!$('#tn'))return;hs.push(f);if(hs.length>5)hs.shift();const m=[...hs].sort((x,y)=>x-y)[hs.length>>1],n=69+12*Math.log2(m/440),T=TUN[S.prefs.tun||'std'][1];let i=0;T.forEach((x,k)=>{if(Math.abs(x-n)<Math.abs(T[i]-n))i=k});const c=(n-T[i])*100,ok=Math.abs(c)<5;
+    $('#tn').textContent=nn(T[i],S.prefs.tun==='half');$('#ct i').style.left=50+clamp(c,-50,50)+'%';$('#read').classList.toggle('ok',ok);$('#tt').textContent=ok?'Stämmer':c<0?'För låg, spänn strängen':'För hög, släpp på strängen';document.querySelectorAll('.str').forEach((e,k)=>e.classList.toggle('hit',k===i))},90)}}
+  catch{session('playback');R.micmsg='Mikrofonen går inte att använda här. Stäm efter tonerna nedan.'}if(R.v==='tune')render(1);else stopMic()}
+
+/* ---------- händelser ---------- */
+const setV=o=>{const s=get(R.id);s.v={...s.v,...o};save(s,1)};
+const draft=s=>({id:s?.id||uid(),title:'',artist:'',text:'',key:'',capo:'',bpm:'',beats:'',tuning:'std',strum:'',src:'',...(s?JSON.parse(JSON.stringify(s)):{})});
+const A={
+tab:d=>{hist=[];metro(false);go({v:d.v,inlist:0,q:''},1)},back,close:()=>dlg.close(),
+open:d=>{if(dlg.open)dlg.close();S.prefs.last[d.id]=Date.now();local();metro(false);go({v:'song',id:d.id,inlist:d.list?1:0,ch:0})},
+jump:d=>{S.prefs.last[d.id]=Date.now();local();const st=document.body.classList.contains('stage');go({id:d.id,ch:0},1);if(st)document.body.classList.add('stage')},
+fav:d=>{const s=get(d.id);s.fav=!s.fav;save(s);render(1)},filter:d=>{R.f=d.f;render(1)},
+hch:(d,e)=>{R.ch=+d.n;const x=e.parentNode.scrollLeft;render(1);const c=$('.cont .chips');if(c)c.scrollLeft=x;const l=latest(),i=info(l);strum(voicings(i.chords[R.ch],l.tuning)[0],l.tuning,i.cp)},
+new:()=>go({v:'edit',scan:0,draft:draft({title:R.v==='lib'?R.q:'',id:uid()})}),edit:()=>go({v:'edit',scan:0,draft:draft(get(R.id))}),
+savesong:()=>{let d=R.draft;if(!d.title.trim()&&!d.text.trim()){toast('Skriv en titel eller klistra in en låt först');return}if(!d.title.trim())d.title='Utan titel';d=adopt(d);const o=get(d.id);if(o&&(o.text!==d.text||o.key!==d.key||String(o.capo||'')!==String(d.capo||''))&&d.v){delete d.v.tr;delete d.v.cp}delete d.ex;d.kind='song';save(d);R.q='';const back2=hist.pop();if(back2?.v!=='song'&&back2)hist.push(back2);S.prefs.last[d.id]=Date.now();local();go({v:'song',id:d.id,draft:null},1);toast('Låten är sparad')},
+delsong:()=>{const s=get(R.draft.id);save({id:s.id,kind:'song',del:1});hist=[];go({v:'lib',draft:null},1);toast('Låten är borttagen',()=>{save(s);render(1)})},
+settings:()=>go({v:'settings'}),
+tr:d=>{const v=get(R.id).v||{};let t=(v.tr||0)+ +d.d;if(Math.abs(t)>11)t=0;setV({tr:t});render(1)},cp:d=>{const s=get(R.id);setV({cp:mod((s.v?.cp??(+s.capo||0))+ +d.d,12)});render(1)},fs:d=>{setV({fs:clamp((get(R.id).v?.fs||18)+2*d.d,12,40)});render(1)},
+turn:d=>{toCol(geo().at+2*d.d);if(scr)scr.d=0},grip:()=>{S.prefs.grip=!S.prefs.grip;local();render(1)},
+simple:()=>{setV({simple:!get(R.id).v?.simple});render(1)},reset:()=>{const s=get(R.id);delete s.v.tr;delete s.v.cp;delete s.v.simple;save(s);render(1)},
+easy:()=>{const s=get(R.id),i=info(s),snd=i.p.chords.map(c=>trC(c,(+s.capo||0)+i.tr,i.v.simple));let b=[1e9,0];for(let c=0;c<=7;c++){const x=snd.reduce((a,k)=>a+ease(trC(k,-c)),0)+c*.1;if(x<b[0])b=[x,c]}setV({cp:b[1]});render(1);toast(b[1]?`Capo på band ${b[1]} ger lättast grepp`:'Lättast utan capo')},
+chord:d=>chordSheet(JSON.parse(d.c)),cv:d=>chordSheet(cs.c,cs.k+ +d.d),scroll:toggleScroll,stage:()=>{document.body.classList.toggle('stage');bars();if(paged()){snapCol(0);pageNo()}},
+songmet:()=>{const s=get(R.id);metro(!beat,()=>({bpm:clamp(+s.bpm||90,30,260),beats:+s.beats||4}));dock();if(beat)toast(`Metronom ${+s.bpm||90} slag i minuten`)},
+tolist:()=>{const a=all('list');sheet('Lägg i spellista',`${a.map(l=>`<label class="tog">${esc(l.title)}<input type="checkbox" id="l-${esc(l.id)}" data-tl="${esc(l.id)}" ${l.songs.includes(R.id)?'checked':''}></label>`).join('')}<button class="btn" style="margin-top:18px" data-a="newlist" data-s="1">Ny spellista</button>`)},
+newlist:d=>sheet('Ny spellista',`<div class="f"><label for="ln">Namn</label><input id="ln" autocomplete="off"></div><button class="btn" style="margin-top:16px" data-a="mklist" data-s="${d.s||''}">Skapa lista</button>`),
+mklist:d=>{const l={id:uid(),kind:'list',title:$('#ln').value.trim()||'Ny lista',songs:d.s?[R.id]:[]};save(l);dlg.close();if(d.s)toast('Låten ligger i '+l.title);else go({v:'list',lid:l.id})},
+renlist:()=>sheet('Byt namn',`<div class="f"><label for="ln">Namn</label><input id="ln" value="${esc(get(R.lid).title)}" autocomplete="off"></div><button class="btn" style="margin-top:16px" data-a="rename">Spara namn</button>`),rename:()=>{const l=get(R.lid);l.title=$('#ln').value.trim()||l.title;save(l);dlg.close();render(1)},
+openlist:d=>go({v:'list',lid:d.id}),dellist:()=>{const l=get(R.lid);save({id:l.id,kind:'list',del:1});hist=[];go({v:'lists'},1);toast('Listan är borttagen',()=>{save(l);render(1)})},
+pick:()=>{const l=get(R.lid);sheet('Lägg till låtar',all('song').sort((a,b)=>(a.title||'').localeCompare(b.title||'','sv')).map(s=>`<label class="tog"><span>${esc(s.title)}<br><span class="note" style="font-weight:400">${esc(s.artist)}</span></span><input type="checkbox" id="s-${esc(s.id)}" data-ts="${esc(s.id)}" ${l.songs.includes(s.id)?'checked':''}></label>`).join(''))},
+mv:d=>{const l=get(R.lid),a=l.songs.filter(get),k=+d.n;if(!k)return;[a[k-1],a[k]]=[a[k],a[k-1]];l.songs=a;save(l);render(1)},rmv:d=>{const l=get(R.lid),o=[...l.songs],a=l.songs.filter(get);a.splice(+d.n,1);l.songs=a;save(l);render(1);toast('Borttagen ur listan',()=>{l.songs=o;save(l);render(1)})},
+mic:()=>{if(mic){stopMic();render(1)}else startMic()},tun:(d,e)=>{const x=e.parentNode.scrollLeft;S.prefs.tun=d.k;local();render(1);$('#view .chips').scrollLeft=x},ref:d=>{pluck(+d.m,0,.8);twang(d.i)},
+metro:()=>{metro(!beat,()=>S.prefs.met);render(1)},bpm:d=>setBpm(S.prefs.met.bpm+ +d.d),beats:d=>{S.prefs.met.beats=+d.n;local();render(1)},tap:()=>{const n=performance.now();if(n-taps.at(-1)>2500)taps=[];taps.push(n);taps=taps.slice(-6);if(taps.length>1)setBpm(60000*(taps.length-1)/(taps.at(-1)-taps[0]))},
+root:(d,e)=>{keepC(()=>{R.r=+d.n;R.vo=0})},qual:d=>{keepC(()=>{R.cq=d.q;R.vo=0})},vo:d=>{keepC(()=>{R.vo=+d.n})},strumv:()=>strum(voicings({r:R.r??0,q:R.cq??'',b:null})[R.vo],'std'),
+pastebk:()=>sheet('Klistra in kopia','<div class="f"><label for="bk">Text från Kopiera säkerhetskopia</label><textarea id="bk" style="min-height:160px"></textarea></div><button class="btn" style="margin-top:16px" data-a="dobk">Läs in låtarna</button>'),dobk:()=>{const t=$('#bk').value;if(readBackup(t)){dlg.close();render(1)}},
+export:()=>NAT?FS.writeFile({path:'qsing-lator.json',directory:'CACHE',data:b64(backup())}).then(f=>Share.share({title:'Qsing säkerhetskopia',files:[f.uri]})).catch(e=>{if(!/cancel/i.test(e?.message||''))toast('Kopian sparades inte')}):dl.save({filename:'qsing-lator.json',data:backup()}).then(()=>toast('Säkerhetskopian är sparad'),()=>toast('Kopian sparades inte')),copy:()=>navigator.clipboard.writeText(backup()).then(()=>toast('Säkerhetskopian är kopierad'),()=>toast('Det gick inte att kopiera'))};
+const keepC=f=>{const x=[...document.querySelectorAll('#view .chips')].map(e=>e.scrollLeft);f();render(1);document.querySelectorAll('#view .chips').forEach((e,i)=>e.scrollLeft=x[i]);A.strumv()};
+const backup=()=>JSON.stringify({app:'qsing',items:Object.values(S.items).filter(x=>!x.del)},null,1);
+document.addEventListener('click',e=>{if(e.target===dlg){dlg.close();return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset,b)});
+const fill=(d,r,f)=>{const m=parseSong(r.text).meta;let t=r.meta?.title||m.title||f.name.replace(/\.\w+$/,'').replace(/[_-]+/g,' ').replace(/\s*(chords|tabs?)( ver \d+)?\s*(\(\d+\))?\s*$/i,'').replace(/^./,c=>c.toUpperCase()),a=r.meta?.artist||m.artist||'';t=t.replace(/\s*\(ver \d+\)$/i,'');if(/^Misc /.test(a)&&t.includes(' - '))[a,t]=[t.slice(0,t.indexOf(' - ')),t.slice(t.indexOf(' - ')+3)];d.text=r.text;if(!d.title.trim())d.title=t;if(!d.artist.trim())d.artist=a};
+const adopt=d=>{const s=slot(d);if(!s||get(d.id))return d;return{...s,...d,id:s.id,title:s.title,artist:s.artist||d.artist,fav:s.fav,ver:s.ver,saved:s.saved}};
+async function importMany(fs){if(imp)return;imp=1;const p=()=>$('#e-prog');p().hidden=false;$('.imp label').hidden=true;const ok=[],bad=[];
+  for(const[n,f]of fs.entries()){try{const r=await Import.read(f,(m,q)=>{const e=p();if(!e)return;e.firstChild.textContent=`Fil ${n+1} av ${fs.length}`;e.querySelector('i').style.width=(n+(q||0))/fs.length*100+'%'});if(!r.text)throw 0;let d=draft();fill(d,r,f);if(all('song').some(s=>!empty(s)&&same(s,d))){bad.push(d.title+' fanns redan');continue}d=adopt(d);d.kind='song';save(d);S.prefs.last[d.id]=Date.now();ok.push(d)}catch(e){console.error(e);bad.push(f.name+' gick inte att läsa')}}
+  imp=0;local();hist=[];go({v:'lib',f:'nyss',q:'',draft:null},1);sheet(ok.length===1?'1 låt inläst':`${ok.length} låtar inlästa`,`${ok.length?'<p class="note">Jämför gärna ackorden med originalen.</p>':''}<ul>${ok.map(s=>`<li class="song"><button data-a="open" data-id="${esc(s.id)}"><strong>${esc(s.title)}</strong><small>${esc(s.artist)}</small></button></li>`).join('')}</ul>${bad.length?`<h2 style="margin:18px 0 6px">Hoppades över</h2><p>${bad.map(esc).join('<br>')}</p>`:''}`)}
+let imp=0;async function importFile(f){if(imp)return;imp=1;const d=R.draft,p=()=>$('#e-prog');p().hidden=false;$('.imp label').hidden=true;
+  try{const r=await Import.read(f,(m,q)=>{const e=p();if(!e)return;e.firstChild.textContent=m+(q?` ${Math.round(q*100)} %`:'');e.querySelector('i').style.width=Math.max(4,(q||0)*100)+'%'});imp=0;if(R.draft!==d||R.v!=='edit')return;
+    if(!r.text)throw Error('tom');fill(d,r,f);R.scan=!!r.scanned;render(1);applyMeta();snap()}
+  catch(e){console.error(e);imp=0;if(R.v==='edit'&&R.draft===d){render(1);toast(e.message==='tom'?'Hittade ingen text i filen':'Filen gick inte att läsa. Prova att klistra in texten i stället.')}}}
+document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});document.addEventListener('drop',e=>{const fs=[...e.dataTransfer?.files||[]];if(!fs.length)return;e.preventDefault();if(R.v==='song'&&get(R.id)&&empty(get(R.id))&&fs.length===1)A.edit();else if(R.v!=='edit')A.new();fs.length>1?importMany(fs):importFile(fs[0])});
+/* nyare låtar på enheten skrivs aldrig över */
+function readBackup(t){try{const j=JSON.parse(t);if(!['qsing','plektrum'].includes(j.app))throw 0;let n=0;for(const x of j.items)if(x?.id&&(x.kind==='list'&&Array.isArray(x.songs)||x.kind==='song')){const o=S.items[x.id];if(o&&!o.del&&(o.u||0)>=(x.u||0))continue;S.items[x.id]=x;push(x.id);if(x.kind==='song')n++}local();toast(n?`${n} låtar inlästa`:'Alla låtar fanns redan');return true}catch{toast('Det här är ingen säkerhetskopia från Qsing');return false}}
+/* filer som öppnas i Qsing från delningsmenyn */
+let inbox=[],it=0;const incoming=f=>{inbox.push(f);clearTimeout(it);it=setTimeout(async function go2(){if(imp){it=setTimeout(go2,500);return}const fs=inbox;inbox=[];const bk=fs.filter(f=>/\.json$/i.test(f.name)),so=fs.filter(f=>!bk.includes(f));for(const f of bk)if(readBackup(await f.text())&&R.v!=='edit')render(1);if(!so.length)return;if(dlg.open)dlg.close();if(so.length===1&&R.v==='song'&&get(R.id)&&empty(get(R.id)))A.edit();else if(R.v!=='edit'||so.length>1||R.draft?.text)A.new();so.length>1?importMany(so):importFile(so[0])},500)};
+AppP?.addListener('appUrlOpen',async({url})=>{if(!/^file:/.test(url||''))return;const n=decodeURIComponent(url.split('/').pop());try{const r=await FS.readFile({path:url});incoming(new File([unb64(r.data)],n,{type:/\.pdf$/i.test(n)?'application/pdf':''}));FS.deleteFile({path:url}).catch(()=>{})}catch(e){console.error(e);toast('Filen gick inte att öppna')}});
+const applyMeta=()=>{const d=R.draft,m=parseSong(d.text).meta;for(const[k,f]of[['title','title'],['artist','artist'],['key','key'],['capo','capo'],['tempo','bpm']])if(m[k]&&!d[f]){d[f]=k==='capo'||k==='tempo'?String(parseInt(m[k])||''):m[k];$('#e-'+f).value=d[f]}};
+let mt;document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(t.id==='q'){R.q=t.value;$('#list').innerHTML=songList()}
+  else if(k&&R.draft){R.draft[k]=t.value;if(k==='text'){clearTimeout(mt);mt=setTimeout(()=>{if(R.v==='edit'){$('#found').textContent='';$('#found').innerHTML=found(R.draft.text);applyMeta()}},300)}snap()}
+  else if(t.id==='sort'){S.prefs.sort=t.value;local();$('#list').innerHTML=songList()}
+  else if(t.id==='sp')setV({sp:+t.value});else if(t.id==='mr')setBpm(+t.value)});
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.p){S.prefs[t.dataset.p]=t.checked;local();render(1)}
+  else if(t.dataset.tl||t.dataset.ts){const l=get(t.dataset.tl||R.lid),id=t.dataset.ts||R.id;l.songs=l.songs.filter(x=>x!==id);if(t.checked)l.songs.push(id);save(l);if(t.dataset.ts)render(1)}
+  else if(t.id==='e-file'&&t.files.length)t.files.length>1?importMany([...t.files]):importFile(t.files[0]);else if(t.id==='s-file'&&t.files[0]){const f=t.files[0];A.edit();importFile(f)}
+  else if(t.id==='p-file'&&t.files[0]){readBackup(await t.files[0].text());t.value=''}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ln')dlg.querySelector('.btn').click();if(paged()&&!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){const d={ArrowRight:1,ArrowDown:1,PageDown:1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1}[e.key];if(d){e.preventDefault();A.turn({d})}}
+  if(e.key===' '&&R.v==='song'&&e.target===document.body){e.preventDefault();toggleScroll()}});
+let lp=null;const pl=e=>{const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-pl]');if(t&&t.dataset.pl!==lp){lp=t.dataset.pl;pluck(+t.dataset.m,0,.6);twang(lp)}};
+document.addEventListener('pointerdown',e=>{if(e.target.closest?.('[data-pl]')){lp=null;pl(e)}});document.addEventListener('pointermove',e=>{if(lp!=null&&(e.buttons||e.pointerType==='touch'))pl(e)});for(const x of['pointerup','pointercancel'])document.addEventListener(x,()=>{lp=null});
+
+/* ---------- start ---------- */
+$('.exit').innerHTML=ic('x');
+const snap=()=>window.claude?.hot?.snapshot?.(()=>({R:{...R,micmsg:''},hist}));
+const start=d=>{if(d?.R){R={...R,...d.R};hist=d.hist||[]}render();snap();restore()};
+window.__t={S,all,slot,merge:b=>{for(const x of b.items)S.items[x.id]={text:'',tuning:'std',...x,kind:'song',fav:true,u:b.u};local();render()},parseSong,parseC,voicings,nameC,trC,TUN,DICT,Q,normQ,pitch,SH,info};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

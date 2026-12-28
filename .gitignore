@@ -1,0 +1,5 @@
+node_modules/
+ios/
+# egna låtar hör inte hemma i repot
+qsing-lator*.json
+*.pdf
