@@ -17,6 +17,12 @@ Allt sparas på enheten. Inga egna låtar ligger i repot, bara några gamla viso
 
 Under **Inställningar → Låtmapp** väljer man en mapp i Filer, till exempel i iCloud Drive. Qsing letar efter nya PDF:er, bilder, text- och JSON-filer där när appen öppnas och frågar innan de läses in. Appen ändrar inget i mappen.
 
+## Spotify
+
+Knappen **Spotify** i en låt spelar den via Spotify-appen (kräver Premium). Koppla kontot under **Inställningar → Spotify**:
+skapa en app på developer.spotify.com/dashboard, välj Web API, lägg in Redirect URI `qsing-spotify://callback` och klistra in Client ID.
+Inloggningen använder PKCE, så ingen hemlig nyckel behövs. Den sparas bara på enheten.
+
 ## Importera låtar från JSON
 
 Appen läser filer enligt `docs/song-import.schema.json` (version 1.0): **+ → Hämta från fil**, eller dela filen till Qsing.

@@ -93,4 +93,4 @@ async function read(file,say=()=>{}){let r;
   else return{text:await file.text(),meta:null};
   if(r.song)return{text:r.song.text,song:r.song,raw:r.raw,meta:{title:r.song.title,artist:r.song.artist},sha:r.song.sha};
   const L=tidy(r.lines);while(L.length&&!L[0])L.shift();return{text:L.join('\n').replace(/\n{3,}/g,'\n\n').trim(),meta:r.meta,sha:r.sha,scanned:!!worker}}
-return{read}})();
+return{read,sha}})();

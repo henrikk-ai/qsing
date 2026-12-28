@@ -4,6 +4,7 @@
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import AuthenticationServices
 import Capacitor
 
 public struct CapacitorView: UIViewControllerRepresentable {
@@ -21,11 +22,12 @@ class QsingBridgeViewController: CAPBridgeViewController {
 }
 
 @objc(QsingPlugin)
-public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
+public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "QsingPlugin"
     public let jsName = "Qsing"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickFolder", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listFolder", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readFolderFile", returnType: CAPPluginReturnPromise)
@@ -34,6 +36,7 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate 
     private let bookmarkKey = "qsing.folder"
     private let types: Set<String> = ["pdf", "json", "txt", "pro", "cho", "chordpro", "crd", "png", "jpg", "jpeg", "heic"]
     private var pickCall: CAPPluginCall?
+    private var authSession: ASWebAuthenticationSession?
 
     @objc func keepAwake(_ call: CAPPluginCall) {
         let on = call.getBool("on") ?? false
@@ -41,6 +44,37 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate 
             UIApplication.shared.isIdleTimerDisabled = on
             call.resolve()
         }
+    }
+
+    // MARK: - Inloggning (Spotify)
+
+    @objc func webAuth(_ call: CAPPluginCall) {
+        guard let text = call.getString("url"), let url = URL(string: text), url.scheme == "https", let scheme = call.getString("scheme") else {
+            call.reject("Saknar inloggningsadress")
+            return
+        }
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] back, error in
+                self?.authSession = nil
+                if let back = back {
+                    call.resolve(["url": back.absoluteString])
+                } else if let e = error as NSError?, e.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                    call.reject("avbrutet")
+                } else {
+                    call.reject(error?.localizedDescription ?? "Inloggningen misslyckades")
+                }
+            }
+            session.presentationContextProvider = self
+            self.authSession = session
+            if !session.start() {
+                self.authSession = nil
+                call.reject("Kunde inte öppna inloggningen")
+            }
+        }
+    }
+
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        bridge?.viewController?.view.window ?? ASPresentationAnchor()
     }
 
     // MARK: - Låtmapp
