@@ -48,18 +48,49 @@ async function readImage(cv,say){const T=await ocr(say),sg=segment(cv),lines=[];
     if(lines.length&&lines.at(-1))lines.push('');lines.push(...layout(ws))}
   return{lines,meta}}
 
+/* sha-256, för att känna igen samma fil igen */
+async function sha(buf){const u=new Uint8Array(buf);if(self.crypto?.subtle)try{return[...new Uint8Array(await crypto.subtle.digest('SHA-256',u))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}
+  const K=[],H=[];for(let n=2;K.length<64;n++){let q=1;for(let d=2;d*d<=n;d++)if(n%d===0){q=0;break}if(q){const f=x=>(x-Math.floor(x))*2**32|0;if(H.length<8)H.push(f(n**.5));K.push(f(n**(1/3)))}}
+  const L=u.length,m=new Uint8Array((L+72>>6)<<6);m.set(u);m[L]=128;const v=new DataView(m.buffer);v.setUint32(m.length-8,Math.floor(L/2**29));v.setUint32(m.length-4,L*8>>>0);const w=new Int32Array(64),R=(x,n)=>x>>>n|x<<32-n;
+  for(let o=0;o<m.length;o+=64){for(let i=0;i<16;i++)w[i]=v.getInt32(o+i*4);for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=w[i-16]+(R(a,7)^R(a,18)^a>>>3)+w[i-7]+(R(b,17)^R(b,19)^b>>>10)|0}
+    let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t=h+(R(e,6)^R(e,11)^R(e,25))+(e&f^~e&g)+K[i]+w[i]|0,s=(R(a,2)^R(a,13)^R(a,22))+(a&b^a&c^b&c)|0;h=g;g=f;f=e;e=d+t|0;d=c;c=b;b=a;a=t+s|0}[a,b,c,d,e,f,g,h].forEach((x,i)=>{H[i]=H[i]+x|0})}
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+
+/* Låtblad med riktig text i fast teckenbredd: samma regler som convert_ug_pdf.py. Fet stil är ackord, normal stil är text.
+   Ger null om bladet ser annorlunda ut, då används den allmänna läsningen. */
+async function readGrid(doc,file){const rows=[],warn=new Set(),meta={},legend=[];
+  for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n);await pg.getOperatorList();const tc=await pg.getTextContent({disableCombineTextItems:true}),H=pg.getViewport({scale:1}).height;
+    const its=tc.items.filter(i=>i.str).map(i=>{let nm='',bd=false;try{const f=pg.commonObjs.get(i.fontName);nm=f?.name||'';bd=!!(f?.bold||f?.black)}catch{}const size=Math.hypot(i.transform[2],i.transform[3]);return{t:i.str.replace(/[\u2215\u2044]/g,'/'),x:i.transform[4],y:H-i.transform[5],w:i.width,size,mono:/Roboto\s*Mono/i.test(nm),bold:bd||/bold/i.test(nm)}});
+    if(n===1){const lines=[];for(const i of its.filter(i=>!i.mono).sort((a,b)=>a.y-b.y||a.x-b.x)){const l=lines.at(-1);if(l&&Math.abs(l.y-i.y)<1.5&&l.size===i.size)l.t+=(i.x-l.end>i.size*.18&&!/\s$/.test(l.t)&&!/^\s/.test(i.t)?' ':'')+i.t,l.end=i.x+i.w;else lines.push({...i,end:i.x+i.w})}
+      const hd=lines.map(l=>l.t.normalize('NFKC').replace(/\s+/g,' ').trim()).filter(Boolean),k=hd.findIndex(t=>/\sChords by\b/i.test(t));if(k<0)return null;const m=/^(.*?)\s+Chords by\s*(.*)$/i.exec(hd[k]);meta.title=m[1];meta.artist=m[2]||hd[k+1]||'';if(!meta.title||!meta.artist)return null;
+      for(const t of hd)for(const[a,b]of[['Difficulty','difficulty'],['Tuning','tuning'],['Key','key'],['Capo','capo']])if(t.startsWith(a+':')){const v=t.slice(a.length+1).trim();if(v)meta[b]=b==='tuning'?v.split(/\s+/):v}
+      for(const i of its)if(i.mono&&i.bold&&i.size<10.5&&isCh(i.t.trim())&&!legend.includes(i.t.trim()))legend.push(i.t.trim())}
+    const mono=its.filter(i=>i.mono&&i.size>=10.5);if(!mono.length)return null;
+    const pitch=med(mono.filter(i=>i.t.length>2&&i.w).map(i=>i.w/i.t.length))||med(mono.map(i=>i.size))*.6,vis=mono.filter(i=>i.t.trim()),x0=Math.min(...vis.map(i=>i.x+(i.t.length-i.t.trimStart().length)*pitch),...mono.filter(i=>i.w).map(i=>i.x)),by=[];
+    for(const i of mono){let b=by.find(b=>Math.abs(b.y-i.y)<.6);if(!b)by.push(b={y:i.y,a:[]});b.a.push(i)}
+    for(const{a}of by.sort((p,q)=>p.y-q.y)){const c=[],bold=[];for(const i of a)[...i.t].forEach((ch,k)=>{if(!ch.trim())return;const x=(i.x-x0)/pitch+k,q=Math.round(x);if(Math.abs(x-q)>.25)warn.add(`Sida ${n}: något tecken ligger utanför rutnätet`);c[q]=ch;bold[q]=i.bold});
+      const t=Array.from(c,x=>x||' ').join(''),all=c.every((_,q)=>bold[q]),any=bold.some(Boolean);if(any&&!all)warn.add(`Sida ${n}: en rad har både fet och normal stil och visas som text`);
+      rows.push({k:!t?'blank':/^\s*\[[^\]]+\]\s*$/.test(t)&&!any?'section':all?'chords':'lyrics',t,n})}}
+  const sections=[];let s=null;const add=l=>{if(!s)sections.push(s={label:null,lines:[]});s.lines.push(l)},cr=r=>({chordLine:r.t,chords:[...r.t.matchAll(/\S+/g)].map(m=>({symbol:m[0],column:m.index}))});
+  for(let i=0;i<rows.length;i++){const r=rows[i],q=rows[i+1];if(r.k==='section')sections.push(s={label:r.t.trim().slice(1,-1),lines:[]});else if(r.k==='chords'){if(q?.k==='lyrics'){add({type:'lyric',text:q.t,...cr(r),page:q.n});i++}else add({type:'instrumental',...cr(r),page:r.n})}
+    else if(r.k==='lyrics')add({type:'lyric',text:r.t,chordLine:'',chords:[],page:r.n});else if(s)add({type:'blank',page:r.n})}
+  if(!rows.some(r=>r.k==='chords'))return null;
+  return{...meta,source:{format:'ultimate-guitar-pdf',filename:file.name,pages:doc.numPages,sha256:''},chordLegend:legend,chordsUsed:[],importWarnings:[...warn],sections}}
+
 async function readPdf(file,say){say('Öppnar PDF');await js('ocr/pdf.min.js');await js('ocr/pdf.worker.min.js');
-  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;let lines=[],meta=null;
+  const buf=await file.arrayBuffer(),id=await sha(buf),doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;
+  let g=null;try{g=self.SongJson&&await readGrid(doc,file)}catch(e){console.warn(e)}if(g){g.source.sha256=id;return{song:SongJson.convert(g),raw:g}}let lines=[],meta=null;
   for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),tc=await pg.getTextContent(),vp=pg.getViewport({scale:1});let r;const its=tc.items.filter(i=>i.str.trim());
     if(its.reduce((s,i)=>s+i.str.length,0)>40){const ws=[];for(const i of its){const cw=i.width/i.str.length,y=vp.height-i.transform[5],h=Math.abs(i.transform[3])||10;for(const m of i.str.matchAll(/\S+/g))ws.push({t:m[0],x0:i.transform[4]+m.index*cw,x1:i.transform[4]+(m.index+m[0].length)*cw,y0:y-h,y1:y,y})}
       const mid=ws.filter(w=>w.x0<vp.width*.5&&w.x1>vp.width*.5).length,two=mid<=2&&ws.filter(w=>w.x0>vp.width*.5).length>ws.length*.15;r={lines:two?[...layout(ws.filter(w=>w.x0<vp.width*.5)),'',...layout(ws.filter(w=>w.x0>=vp.width*.5))]:layout(ws)};const t=r.lines.slice(0,3).findIndex(l=>titleOf(l));if(t>=0){r.meta=titleOf(r.lines[t]);r.lines.splice(0,t+1)}}
     else{const vs=pg.getViewport({scale:Math.min(4,2600/vp.width)}),cv=canvas(vs.width,vs.height);await pg.render({canvasContext:cv.getContext('2d'),viewport:vs}).promise;r=await readImage(cv,(m,p)=>say(doc.numPages>1?`${m}, sida ${n} av ${doc.numPages}`:m,p))}
     meta??=r.meta;if(lines.length)lines.push('');lines.push(...r.lines)}
-  return{lines,meta}}
+  return{lines,meta,sha:id}}
 
 async function read(file,say=()=>{}){let r;
   if(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name))r=await readPdf(file,say);
   else if(/^image\//.test(file.type)){say('Öppnar bilden');const b=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(3,2400/b.width),cv=canvas(b.width*k,b.height*k);cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);r=await readImage(cv,say)}
   else return{text:await file.text(),meta:null};
-  const L=tidy(r.lines);while(L.length&&!L[0])L.shift();return{text:L.join('\n').replace(/\n{3,}/g,'\n\n').trim(),meta:r.meta,scanned:!!worker}}
+  if(r.song)return{text:r.song.text,song:r.song,raw:r.raw,meta:{title:r.song.title,artist:r.song.artist},sha:r.song.sha};
+  const L=tidy(r.lines);while(L.length&&!L[0])L.shift();return{text:L.join('\n').replace(/\n{3,}/g,'\n\n').trim(),meta:r.meta,sha:r.sha,scanned:!!worker}}
 return{read}})();

@@ -13,6 +13,10 @@ Allt sparas på enheten. Inga egna låtar ligger i repot, bara några gamla viso
 4. **Actions → Qsing testbygge** körs vid varje ändring och kollar att allt kompilerar.
 5. Kör **Actions → Qsing till TestFlight**.
 
+## Låtmapp
+
+Under **Inställningar → Låtmapp** väljer man en mapp i Filer, till exempel i iCloud Drive. Qsing letar efter nya PDF:er, bilder, text- och JSON-filer där när appen öppnas och frågar innan de läses in. Appen ändrar inget i mappen.
+
 ## Importera låtar från JSON
 
 Appen läser filer enligt `docs/song-import.schema.json` (version 1.0): **+ → Hämta från fil**, eller dela filen till Qsing.
@@ -23,7 +27,7 @@ Samma källfil (`source.sha256`) läses aldrig in två gånger. Finns titel och 
 
 - `www/` – hela appen. `import.js` läser låtblad, `ocr/` innehåller textläsaren (tesseract.js) och pdf.js
 - `www/songjson.js` – JSON-importen
-- `native/CapacitorView.swift` – håller skärmen tänd när en låt är öppen
+- `native/CapacitorView.swift` – håller skärmen tänd när en låt är öppen och läser låtmappen
 - `script/setup-native.mjs` – behörighetstexter, filtyper, ikon och startbild
 - `resources/` – ikon och startbild
 - `.github/workflows/` – testbygge och TestFlight
