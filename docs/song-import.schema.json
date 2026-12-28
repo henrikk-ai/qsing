@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Song collection import 1.0",
+  "type": "object",
+  "required": ["schemaVersion", "songs"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "songs": {"type": "array", "items": {"$ref": "#/$defs/song"}}
+  },
+  "$defs": {
+    "song": {
+      "type": "object",
+      "required": ["title", "artist", "source", "sections", "chordsUsed", "chordLegend", "importWarnings"],
+      "properties": {
+        "title": {"type": "string"},
+        "artist": {"type": "string"},
+        "difficulty": {"type": "string"},
+        "tuning": {"type": "array", "items": {"type": "string"}},
+        "key": {"type": "string"},
+        "capo": {"type": "string"},
+        "source": {
+          "type": "object",
+          "required": ["format", "filename", "pages", "sha256"],
+          "properties": {
+            "format": {"const": "ultimate-guitar-pdf"},
+            "filename": {"type": "string"},
+            "pages": {"type": "integer", "minimum": 1},
+            "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "chordLegend": {"type": "array", "items": {"type": "string"}},
+        "chordsUsed": {"type": "array", "items": {"type": "string"}},
+        "sections": {"type": "array", "items": {"$ref": "#/$defs/section"}},
+        "importWarnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": ["label", "lines"],
+      "properties": {
+        "label": {"type": ["string", "null"]},
+        "lines": {"type": "array", "items": {"$ref": "#/$defs/line"}}
+      }
+    },
+    "chord": {
+      "type": "object",
+      "required": ["symbol", "column"],
+      "properties": {
+        "symbol": {"type": "string", "minLength": 1},
+        "column": {"type": "integer", "minimum": 0}
+      }
+    },
+    "line": {
+      "type": "object",
+      "required": ["type", "page"],
+      "properties": {
+        "type": {"enum": ["lyric", "instrumental", "blank"]},
+        "page": {"type": "integer", "minimum": 1},
+        "chordPage": {"type": "integer", "minimum": 1},
+        "text": {"type": "string"},
+        "chordLine": {"type": "string"},
+        "chords": {"type": "array", "items": {"$ref": "#/$defs/chord"}}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "lyric"}}},
+          "then": {"required": ["text", "chordLine", "chords"]}
+        },
+        {
+          "if": {"properties": {"type": {"const": "instrumental"}}},
+          "then": {"required": ["chordLine", "chords"]}
+        }
+      ]
+    }
+  }
+}
