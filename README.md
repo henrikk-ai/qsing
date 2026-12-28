@@ -2,7 +2,7 @@
 
 Låtbok för gitarr till iPhone och iPad (Capacitor 9). Egna låtar med ackord och tabbar, inläsning av låtblad från PDF och bild, transponering, capo, greppbilder, spellistor, stämapparat och metronom.
 
-Allt sparas på enheten. Inga egna låtar ligger i repot, bara några gamla visor (fria att använda) och övningar som exempel.
+Allt sparas på enheten. Inga låtar ligger i repot.
 
 ## Till TestFlight
 
@@ -33,7 +33,7 @@ Samma källfil (`source.sha256`) läses aldrig in två gånger. Finns titel och 
 
 - `www/` – hela appen. `import.js` läser låtblad, `ocr/` innehåller textläsaren (tesseract.js) och pdf.js
 - `www/songjson.js` – JSON-importen
-- `native/CapacitorView.swift` – håller skärmen tänd när en låt är öppen och läser låtmappen
+- `native/CapacitorView.swift` – ljud, låtmapp, inloggning till Spotify och tänd skärm
 - `script/setup-native.mjs` – behörighetstexter, filtyper, ikon och startbild
 - `resources/` – ikon och startbild
 - `.github/workflows/` – testbygge och TestFlight

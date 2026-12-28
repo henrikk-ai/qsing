@@ -249,12 +249,15 @@ let hush=null,want=0,warn=0;
 const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
 const silent=()=>{const n=4000,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,16000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}))};
 const wake=()=>{if(!ac)return;if(ac.state!=='running')ac.resume().catch(()=>{});if(!mic&&!sp.on&&hush?.paused)hush.play().catch(()=>{})};
-const audio=()=>{if(!mic)session(sp.on?'ambient':'playback');if(!hush){hush=document.createElement('audio');hush.loop=true;hush.setAttribute('playsinline','');hush.setAttribute('x-webkit-airplay','deny');hush.src=silent()}
+const audio=()=>{if(own){if(!ac||ac.state==='closed')ac=new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
+  if(!mic)session(sp.on?'ambient':'playback');if(!hush){hush=document.createElement('audio');hush.loop=true;hush.setAttribute('playsinline','');hush.setAttribute('x-webkit-airplay','deny');hush.src=silent()}
   if(!ac||ac.state==='closed')ac=new(window.AudioContext||webkitAudioContext)();want=1;wake();clearTimeout(warn);warn=setTimeout(()=>{if(ac.state!=='running')toast('Ljudet är blockerat. Tryck en gång till.')},900);return ac};
 /* iOS släpper bara igång ljud när fingret lyfts, så försök igen då */
 for(const x of['touchend','pointerup','click'])document.addEventListener(x,()=>{if(want)wake()},true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause();else if(want&&beat)wake()});
-function pluck(midi,at=0,vol=.5){try{const a=audio();let b=bufs[midi];
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hush?.pause();/* iOS kan låsa ett gammalt ljudflöde i bakgrunden, så börja om med ett nytt */if(ac&&!mic&&!beat){ac.close().catch(()=>{});ac=null}}else if(want&&beat)wake()});
+/* i iPhone-appen spelas tonerna av appen själv: hörs i ljudlöst läge och stör inte Spotify. Annars webbljud */
+let own=NAT,nq=[];const native=(k,m,t,v)=>{if(!nq.length)queueMicrotask(()=>{const a=nq;nq=[];Own.play({notes:a}).catch(e=>{console.warn(e);own=false;const now=Date.now();for(const n of a)if(n.k==='n')pluck(n.m,Math.max(0,(n.t-now)/1000),n.v)})});nq.push({k,m,t,v})};
+function pluck(midi,at=0,vol=.5){if(own){native('n',midi,Date.now()+25+at*1000,vol);return}try{const a=audio();let b=bufs[midi];
   if(!b){const sr=a.sampleRate,fq=440*2**((midi-69)/12),N=sr/fq-.5,n=Math.floor(N),len=sr*2.6|0;b=a.createBuffer(1,len,sr);const d=b.getChannelData(0),r=new Float32Array(n+1);let lp=0;for(let i=0;i<=n;i++){lp=lp*.45+(Math.random()*2-1)*.55;r[i]=lp}
     const fr=N-n,ring=new Float32Array(len);for(let i=0;i<len;i++){if(i<=n)ring[i]=r[i];else{const y=k=>ring[Math.max(0,k)];ring[i]=.4982*((1-fr)*y(i-n)+fr*y(i-n-1)+(1-fr)*y(i-n-1)+fr*y(i-n-2))}d[i]=ring[i]*Math.min(1,(len-i)/4000)}bufs[midi]=b}
   const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(a.destination);s.start(a.currentTime+at)}catch{}}
@@ -285,58 +288,10 @@ function box(f){const L=S.prefs.left,mx=Math.max(...f,0),mn=Math.min(...f.filter
   return `<svg viewBox="0 0 96 86" aria-hidden="true">${o}</svg>`}
 
 /* ---------- data: sparas lokalt direkt och synkas när det går ---------- */
-const SAMPLES=[
-{id:'ex-auld',title:'Auld Lang Syne',artist:'Robert Burns, trad.',key:'G',bpm:84,strum:'N N U U N U',text:`[Vers]
-Should [G]auld acquaintance [D]be forgot,
-and [G]never brought to [C]mind?
-Should [G]auld acquaintance [D]be forgot,
-and [C]auld [D]lang [G]syne?
-
-[Refräng]
-For [G]auld lang [D]syne, my dear,
-for [G]auld lang [C]syne,
-we'll [G]tak a cup o' [D]kindness yet,
-for [C]auld [D]lang [G]syne.`},
-{id:'ex-vem',title:'Vem kan segla förutan vind',artist:'Trad.',key:'Am',bpm:92,text:`[Vers 1]
-[Am]Vem kan segla för[Dm]utan [Am]vind,
-[Dm]vem kan [G]ro utan [C]åror,
-[Dm]vem kan skiljas från [Am]vännen sin
-[E7]utan att fälla [Am]tårar?
-
-[Vers 2]
-[Am]Jag kan segla för[Dm]utan [Am]vind,
-[Dm]jag kan [G]ro utan [C]åror,
-[Dm]men ej skiljas från [Am]vännen min
-[E7]utan att fälla [Am]tårar.`},
-{id:'ex-grace',title:'Amazing Grace',artist:'John Newton, trad.',key:'G',bpm:76,beats:3,text:`[Vers 1]
-A[G]mazing [G7]grace, how [C]sweet the [G]sound
-that saved a wretch like [D]me.
-I [G]once was [G7]lost, but [C]now am [G]found,
-was [Em]blind, but [D]now I [G]see.
-
-[Vers 2]
-'Twas [G]grace that [G7]taught my [C]heart to [G]fear,
-and grace my fears re[D]lieved.
-How [G]precious [G7]did that [C]grace ap[G]pear
-the [Em]hour I [D]first be[G]lieved.`},
-{id:'ex-blues',title:'Blues i A, tolv takter',artist:'Övning',key:'A',bpm:100,text:`[Tolv takter]
-| A7 | D7 | A7 | A7 |
-| D7 | D7 | A7 | A7 |
-| E7 | D7 | A7 | E7 |`},
-{id:'ex-plock',title:'Plockövning i C',artist:'Övning',key:'C',bpm:72,text:`[C till Am]
-e|-----0-------0---|-----0-------0---|
-B|---1---1---1---1-|---1---1---1---1-|
-G|-0-------0-------|-2-------2-------|
-D|-----------------|-----------------|
-A|-3-------3-------|-0-------0-------|
-E|-----------------|-----------------|
-
-[Samma grepp som komp]
-C  Am  C  Am`}];
 const KEY='plektrum.v1',load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
 const had=!!load(),S=Object.assign({items:{},prefs:{}},load());S.prefs.last??={};
-for(const s of SAMPLES)S.items[s.id]??={kind:'song',u:0,ex:1,...s};
-S.items['ex-lista']??={kind:'list',id:'ex-lista',u:0,ex:1,title:'Nyårsafton',songs:['ex-auld','ex-vem','ex-grace']};
+/* exempellåtarna från första versionerna tas bort. En exempellista med egna låtar i behålls */
+const dropEx=()=>{let ch=0;for(const x of Object.values(S.items)){if(!x.ex||x.del)continue;ch=1;if(x.kind==='list'){const own=x.songs.filter(id=>!id.startsWith('ex-'));if(own.length){x.songs=own;delete x.ex;x.u=Date.now();continue}}S.items[x.id]={id:x.id,kind:x.kind,del:1,u:Date.now()}}return ch};dropEx();
 let ft;const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}if(FS){clearTimeout(ft);ft=setTimeout(()=>FS.writeFile({path:'qsing.json',directory:'LIBRARY',data:b64(JSON.stringify(S))}).catch(()=>{}),600)}};
 /* iOS kan rensa webbdata, därför finns en kopia som fil att läsa tillbaka */
 const restore=async()=>{if(!FS)return;try{const t=new TextDecoder().decode(unb64((await FS.readFile({path:'qsing.json',directory:'LIBRARY'})).data)),o=JSON.parse(t);let ch=0;for(const x of Object.values(o.items||{}))if(!S.items[x.id]||(x.u||0)>(S.items[x.id].u||0)){S.items[x.id]=x;ch=1}if(!had)Object.assign(S.prefs,o.prefs);if(ch||!had){local();render(1)}}catch{}};
@@ -353,7 +308,7 @@ let dl=null;
   col.onSnapshot(sn=>{let ch=0;const seen={},bunch=[];for(const d of sn.docs){const r=JSON.parse(JSON.stringify(d.data()));if(!r.id||!r.kind)continue;if(r.kind==='batch'){bunch.push(r);continue}seen[r.id]=r.u||0;const m=S.items[r.id];if(!m||(r.u||0)>(m.u||0)){S.items[r.id]=r;ch=1}}
     for(const b of bunch)for(const x of b.items||[]){seen[x.id]=Math.max(seen[x.id]??0,b.u);if(S.items[x.id])continue;const m=all('song').find(s=>!empty(s)&&same(s,x));if(m){if(m.fav==null){m.fav=true;save(m)}continue}S.items[x.id]={text:'',tuning:'std',...x,kind:'song',fav:true,u:b.u};ch=1}
     if(!sn.metadata?.fromCache){sync='Sparat och synkat';for(const m of Object.values(S.items))if(m.u>(seen[m.id]??0))push(m.id)}
-    if(ch){local();if(['lib','lists','list'].includes(R.v)&&document.activeElement?.id!=='q')render(1)}},()=>{sync='Kunde inte synka just nu. Allt finns kvar på enheten.'})}catch{}})();
+    if(ch){tidyAll();local();if(['lib','lists','list'].includes(R.v)&&document.activeElement?.id!=='q')render(1)}},()=>{sync='Kunde inte synka just nu. Allt finns kvar på enheten.'})}catch{}})();
 
 /* ---------- vyer ---------- */
 let R={v:'lib',q:'',f:'alla',ch:0,vo:0},hist=[];
@@ -368,7 +323,7 @@ const ugUrl=q=>'https://www.ultimate-guitar.com/search.php?search_type=title&val
 const addedAt=s=>s.ex?0:s.added||Date.parse(s.saved||'')||S.prefs.last[s.id]||s.u||0;
 function songList(){const q=R.q.trim().toLowerCase();let a=all('song').filter(s=>(R.f!=='fav'||s.fav)&&(R.f!=='ack'||!empty(s))&&(!q||[s.title,s.artist,s.text].join(' ').toLowerCase().includes(q)));
   const T=(x,y)=>(x.title||'').localeCompare(y.title||'','sv'),so=S.prefs.sort||'titel',by={titel:T,artist:(x,y)=>(x.artist||'').localeCompare(y.artist||'','sv')||T(x,y),spelad:(x,y)=>(S.prefs.last[y.id]||0)-(S.prefs.last[x.id]||0)||T(x,y),ny:(x,y)=>addedAt(y)-addedAt(x)||T(x,y)};a.sort(by[so]||T);
-  return (a.length?`<ul>${a.map(s=>songRow(s,`<button class="ib ${s.fav?'on':''}" data-a="fav" data-id="${esc(s.id)}" aria-pressed="${!!s.fav}" aria-label="Favorit" style="color:var(--chord)">${ic('heart')}</button>`)).join('')}</ul>`:`<div class="empty"><h2>${q?'Ingen låt matchar':R.f==='ack'?'Inga ackord än':'Inga favoriter än'}</h2><p class="note">${q?'Lägg in den själv, eller leta upp ackorden först.':R.f==='ack'?'Tryck på plus och hämta ett låtblad.':'Tryck på hjärtat vid en låt så hamnar den här.'}</p></div>`)
+  return (a.length?`<ul>${a.map(s=>songRow(s,`<button class="ib ${s.fav?'on':''}" data-a="fav" data-id="${esc(s.id)}" aria-pressed="${!!s.fav}" aria-label="Favorit" style="color:var(--chord)">${ic('heart')}</button>`)).join('')}</ul>`:`<div class="empty"><h2>${q?'Ingen låt matchar':!all('song').length?'Inga låtar än':R.f==='ack'?'Inga ackord än':'Inga favoriter än'}</h2><p class="note">${q?'Lägg in den själv, eller leta upp ackorden först.':!all('song').length?'Tryck på plus och hämta ett låtblad.':R.f==='ack'?'Tryck på plus och hämta ett låtblad.':'Tryck på hjärtat vid en låt så hamnar den här.'}</p></div>`)
   +(q?`<p class="row" style="padding:18px 0"><button class="btn" data-a="new">${ic('plus')}Lägg till låt</button><a class="btn lt" target="_blank" rel="noopener" href="${esc(ugUrl(R.q))}">Sök på Ultimate Guitar</a></p>`:'')}
 const ACC='.json,application/json,.pdf,.txt,.pro,.cho,.chordpro,.crd,application/pdf,image/*,text/plain';
 const wide=matchMedia('(min-width:900px) and (min-height:540px)');
@@ -453,7 +408,7 @@ function tidySong(s){if(!s.grid||!s.rows)return 0;const L=String(s.text).split('
   if(s.warn?.some(w=>/både fet och normal/.test(w))){s.warn=s.warn.filter(w=>!/både fet och normal/.test(w));ch=1}
   if(ch){s.text=L.join('\n');s.rows=k.join('')}return ch}
 /* en tom favorit som redan finns med ackord slås ihop med den */
-function tidyAll(){let ch=0;for(const s of all('song')){if(empty(s)){const full=all('song').find(o=>o!==s&&!empty(o)&&same(o,s));if(full){if(s.fav&&!full.fav){full.fav=true;full.u=Date.now()}for(const l of all('list'))if(l.songs.includes(s.id)){l.songs=l.songs.map(x=>x===s.id?full.id:x);l.u=Date.now();push(l.id)}S.items[s.id]={id:s.id,kind:'song',del:1,u:Date.now()};push(full.id);push(s.id);ch=1}}else if(tidySong(s)){s.u=Date.now();push(s.id);ch=1}}if(ch)local();return ch}
+function tidyAll(){let ch=dropEx();for(const s of all('song')){if(empty(s)){const full=all('song').find(o=>o!==s&&!empty(o)&&same(o,s));if(full){if(s.fav&&!full.fav){full.fav=true;full.u=Date.now()}for(const l of all('list'))if(l.songs.includes(s.id)){l.songs=l.songs.map(x=>x===s.id?full.id:x);l.u=Date.now();push(l.id)}S.items[s.id]={id:s.id,kind:'song',del:1,u:Date.now()};push(full.id);push(s.id);ch=1}}else if(tidySong(s)){s.u=Date.now();push(s.id);ch=1}}if(ch)local();return ch}
 let sp={on:0,id:null,play:0},spt=0;const spMsg={login:'Logga in på Spotify igen under Inställningar',device:'Spotify är inte igång. Öppna Spotify, starta valfri låt och gå tillbaka hit.',premium:'Spotify kräver Premium för att styras härifrån',slow:'Spotify tar emot för många anrop. Vänta en stund.',offline:'Ingen kontakt med Spotify',forbidden:'Spotify nekade. Kontrollera att ditt konto är tillagt i utvecklarportalen.',denied:'Inloggningen godkändes inte'};
 let spWait=null;const spErr=e=>{console.warn(e);if(e.code==='device'&&get(R.id))sheet('Spotify sover',`<p>Spotify måste väckas ibland, eftersom iPhone stänger av appar i bakgrunden. Gå tillbaka hit direkt, så startar låten av sig själv.</p><button class="btn" style="margin-top:16px" data-a="spwake">Väck Spotify</button>`);else toast(spMsg[e.code]||'Spotify svarade med ett fel')};
 /* det tar en stund innan Spotify syns som enhet, därför några försök */
@@ -484,7 +439,9 @@ function toggleScroll(){if(scr){cancelAnimationFrame(scr.r);scr=null;try{wl?.rel
 
 /* ---------- metronom ---------- */
 let beat=null,taps=[];
-function metro(on,o){if(beat){clearInterval(beat.iv);beat=null}if(!on)return;const a=audio();beat={n:0,t:a.currentTime+.08,o};
+function metro(on,o){if(beat){clearInterval(beat.iv);beat=null}if(!on)return;
+  if(own){beat={n:0,t:Date.now()+100,o};const tick=()=>{if(!beat)return;const c=beat.o();while(beat.t<Date.now()+160){const n=beat.n%c.beats;native(n?'t':'a',0,beat.t,n?.5:.8);setTimeout(()=>{document.querySelectorAll('#beats svg').forEach((e,i)=>e.classList.toggle('on',!!beat&&i===n))},Math.max(0,beat.t-Date.now()));beat.t+=60000/c.bpm;beat.n++}};beat.iv=setInterval(tick,30);tick();return}
+  const a=audio();beat={n:0,t:a.currentTime+.08,o};
   const tick=()=>{if(!beat)return;const c=beat.o();while(beat.t<a.currentTime+.12){const n=beat.n%c.beats,os=a.createOscillator(),g=a.createGain();os.frequency.value=n?1050:1580;g.gain.setValueAtTime(.0001,beat.t);g.gain.exponentialRampToValueAtTime(n?.35:.6,beat.t+.002);g.gain.exponentialRampToValueAtTime(.0001,beat.t+.06);os.connect(g).connect(a.destination);os.start(beat.t);os.stop(beat.t+.07);
     setTimeout(()=>{document.querySelectorAll('#beats svg').forEach((e,i)=>e.classList.toggle('on',!!beat&&i===n))},Math.max(0,(beat.t-a.currentTime)*1000));beat.t+=60/c.bpm;beat.n++}};beat.iv=setInterval(tick,30);tick()}
 const setBpm=b=>{S.prefs.met.bpm=clamp(Math.round(b),30,240);local();if($('#bpm')){$('#bpm').textContent=S.prefs.met.bpm;$('#mr').value=S.prefs.met.bpm}};
@@ -494,8 +451,8 @@ let mic=null;
 function pitch(b,sr){const W=1500,mx=Math.min(b.length-W,Math.ceil(sr/60)),d=new Float32Array(mx);let e=0;for(let i=0;i<W;i++)e+=b[i]*b[i];if(e/W<1e-5)return 0;let run=0;
   for(let t=1;t<mx;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}run+=s;d[t]=s*t/run}
   for(let t=Math.floor(sr/500);t<mx-1;t++)if(d[t]<.13){while(t+1<mx-1&&d[t+1]<d[t])t++;const a=d[t-1],c=d[t+1],q=a+c-2*d[t];return sr/(t+(q?(a-c)/(2*q):0))}return 0}
-function stopMic(){if(!mic)return;clearInterval(mic.iv);mic.s.getTracks().forEach(t=>t.stop());mic=null;session(sp.on?'ambient':'playback')}
-async function startMic(){try{const a=audio();hush.pause();session('play-and-record');const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),an=a.createAnalyser();an.fftSize=4096;a.createMediaStreamSource(s).connect(an);const b=new Float32Array(4096),hs=[];R.micmsg='';
+function stopMic(){if(!mic)return;clearInterval(mic.iv);mic.s.getTracks().forEach(t=>t.stop());mic=null;if(own&&ac){ac.close().catch(()=>{});ac=null}else session(sp.on?'ambient':'playback')}
+async function startMic(){try{const a=audio();hush?.pause();session('play-and-record');const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),an=a.createAnalyser();an.fftSize=4096;a.createMediaStreamSource(s).connect(an);const b=new Float32Array(4096),hs=[];R.micmsg='';
   mic={s,iv:setInterval(()=>{an.getFloatTimeDomainData(b);const f=pitch(b,a.sampleRate);if(!f||!$('#tn'))return;hs.push(f);if(hs.length>5)hs.shift();const m=[...hs].sort((x,y)=>x-y)[hs.length>>1],n=69+12*Math.log2(m/440),T=TUN[S.prefs.tun||'std'][1];let i=0;T.forEach((x,k)=>{if(Math.abs(x-n)<Math.abs(T[i]-n))i=k});const c=(n-T[i])*100,ok=Math.abs(c)<5;
     $('#tn').textContent=nn(T[i],S.prefs.tun==='half');$('#ct i').style.left=50+clamp(c,-50,50)+'%';$('#read').classList.toggle('ok',ok);$('#tt').textContent=ok?'Stämmer':c<0?'För låg, spänn strängen':'För hög, släpp på strängen';document.querySelectorAll('.str').forEach((e,k)=>e.classList.toggle('hit',k===i))},90)}}
   catch{session('playback');R.micmsg='Mikrofonen går inte att använda här. Stäm efter tonerna nedan.'}if(R.v==='tune')render(1);else stopMic()}

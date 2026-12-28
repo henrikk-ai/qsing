@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import AuthenticationServices
+import AVFoundation
 import Capacitor
 
 public struct CapacitorView: UIViewControllerRepresentable {
@@ -27,6 +28,7 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate,
     public let jsName = "Qsing"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSpotify", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickFolder", returnType: CAPPluginReturnPromise),
@@ -44,6 +46,25 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate,
         DispatchQueue.main.async {
             UIApplication.shared.isIdleTimerDisabled = on
             call.resolve()
+        }
+    }
+
+    // MARK: - Ljud
+
+    private let sound = QsingSound()
+
+    @objc func play(_ call: CAPPluginCall) {
+        let list = call.getArray("notes", JSObject.self) ?? []
+        let notes: [QsingSound.Note] = list.map { item in
+            QsingSound.Note(
+                kind: item["k"] as? String ?? "n",
+                midi: (item["m"] as? NSNumber)?.intValue ?? 60,
+                at: (item["t"] as? NSNumber)?.doubleValue ?? 0,
+                volume: (item["v"] as? NSNumber)?.floatValue ?? 0.5
+            )
+        }
+        sound.play(notes) { error in
+            if let error = error { call.reject(error.localizedDescription) } else { call.resolve() }
         }
     }
 
@@ -207,5 +228,161 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate,
                 call.reject(error.localizedDescription)
             }
         }
+    }
+}
+
+/// Spelar strängar och metronomslag. Kategorin playback hörs även i ljudlöst läge,
+/// och mixWithOthers gör att Spotify kan spela samtidigt.
+final class QsingSound {
+    struct Note {
+        let kind: String
+        let midi: Int
+        /// Tid i millisekunder sedan 1970, samma klocka som Date.now() i webbdelen
+        let at: Double
+        let volume: Float
+    }
+
+    private struct Voice {
+        let samples: [Float]
+        let start: UInt64
+        let volume: Float
+        var position = 0
+    }
+
+    private let queue = DispatchQueue(label: "se.kusing.qsing.ljud", qos: .userInteractive)
+    private let lock = NSLock()
+    private let engine = AVAudioEngine()
+    private var source: AVAudioSourceNode?
+    private var rate = 48_000.0
+    private var cache: [String: [Float]] = [:]
+    private var voices: [Voice] = []
+    private var pause: DispatchWorkItem?
+
+    func play(_ notes: [Note], done: @escaping (Error?) -> Void) {
+        queue.async {
+            do {
+                try self.start()
+            } catch {
+                done(error)
+                return
+            }
+            let ready = notes.map { ($0, self.samples($0)) }
+            let nowHost = mach_absolute_time()
+            let nowMs = Date().timeIntervalSince1970 * 1000
+            let new = ready.map { note, data -> Voice in
+                let wait = max(0, min(5, (note.at - nowMs) / 1000))
+                return Voice(samples: data, start: nowHost + AVAudioTime.hostTime(forSeconds: wait), volume: note.volume)
+            }
+            self.lock.lock()
+            self.voices.append(contentsOf: new)
+            if self.voices.count > 40 { self.voices.removeFirst(self.voices.count - 40) }
+            self.lock.unlock()
+            self.pauseLater()
+            done(nil)
+        }
+    }
+
+    private func start() throws {
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) {
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        }
+        if engine.isRunning { return }
+        try session.setActive(true)
+        if source == nil {
+            let hardware = engine.outputNode.outputFormat(forBus: 0).sampleRate
+            if hardware > 0 { rate = hardware }
+            guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1) else {
+                throw NSError(domain: "Qsing", code: 2, userInfo: [NSLocalizedDescriptionKey: "Ljudformatet stöds inte"])
+            }
+            let ticksPerFrame = Double(AVAudioTime.hostTime(forSeconds: 1)) / rate
+            let node = AVAudioSourceNode(format: format) { [weak self] _, time, frames, list in
+                let buffers = UnsafeMutableAudioBufferListPointer(list)
+                let count = Int(frames)
+                for buffer in buffers {
+                    if let data = buffer.mData { memset(data, 0, Int(buffer.mDataByteSize)) }
+                }
+                guard let self = self, let out = buffers.first?.mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+                let stamp = time.pointee.mHostTime
+                self.mix(into: out, count: count, now: stamp > 0 ? stamp : mach_absolute_time(), ticksPerFrame: ticksPerFrame)
+                return noErr
+            }
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+            source = node
+        }
+        engine.prepare()
+        try engine.start()
+    }
+
+    private func mix(into out: UnsafeMutablePointer<Float>, count: Int, now: UInt64, ticksPerFrame: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        for index in voices.indices {
+            var offset = 0
+            let start = voices[index].start
+            if voices[index].position == 0 && start > now {
+                offset = Int(Double(start - now) / ticksPerFrame)
+                if offset >= count { continue }
+            }
+            let position = voices[index].position
+            let volume = voices[index].volume
+            let frames = min(count - offset, voices[index].samples.count - position)
+            if frames <= 0 { continue }
+            voices[index].samples.withUnsafeBufferPointer { data in
+                for frame in 0..<frames { out[offset + frame] += data[position + frame] * volume }
+            }
+            voices[index].position = position + frames
+        }
+        voices.removeAll { $0.position >= $0.samples.count }
+        for frame in 0..<count { out[frame] = tanhf(out[frame] * 1.3) }
+    }
+
+    /// Stänger av ljudmotorn när det varit tyst en stund, för batteriets skull.
+    private func pauseLater() {
+        pause?.cancel()
+        let item = DispatchWorkItem { [weak self] in self?.engine.pause() }
+        pause = item
+        queue.asyncAfter(deadline: .now() + 8, execute: item)
+    }
+
+    private func samples(_ note: Note) -> [Float] {
+        let key = note.kind == "n" ? "n\(note.midi)" : note.kind
+        if let ready = cache[key] { return ready }
+        let made = note.kind == "n" ? string(note.midi) : click(note.kind == "a" ? 1580 : 1050)
+        cache[key] = made
+        return made
+    }
+
+    private func click(_ frequency: Double) -> [Float] {
+        let count = Int(rate * 0.07)
+        return (0..<count).map { index in
+            let time = Double(index) / rate
+            return Float(sin(2 * .pi * frequency * time) * min(1, time / 0.002) * exp(-time * 75))
+        }
+    }
+
+    /// Knäppt sträng enligt Karplus-Strong
+    private func string(_ midi: Int) -> [Float] {
+        let frequency = 440 * pow(2, Double(midi - 69) / 12)
+        let period = rate / frequency - 0.5
+        let whole = Int(period)
+        let part = Float(period - Double(whole))
+        let count = Int(rate * 2.6)
+        var ring = [Float](repeating: 0, count: count)
+        var low: Float = 0
+        for index in 0...whole {
+            low = low * 0.45 + Float.random(in: -1...1) * 0.55
+            ring[index] = low
+        }
+        for index in (whole + 1)..<count {
+            let one = ring[index - whole]
+            let two = ring[index - whole - 1]
+            let three = ring[max(0, index - whole - 2)]
+            ring[index] = 0.4982 * ((1 - part) * one + part * two + (1 - part) * two + part * three)
+        }
+        let fade = 4000
+        for index in (count - fade)..<count { ring[index] *= Float(count - index) / Float(fade) }
+        return ring
     }
 }
