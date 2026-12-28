@@ -69,13 +69,15 @@ async function readGrid(doc,file){const rows=[],warn=new Set(),meta={},legend=[]
     const pitch=med(mono.filter(i=>i.t.length>2&&i.w).map(i=>i.w/i.t.length))||med(mono.map(i=>i.size))*.6,vis=mono.filter(i=>i.t.trim()),x0=Math.min(...vis.map(i=>i.x+(i.t.length-i.t.trimStart().length)*pitch),...mono.filter(i=>i.w).map(i=>i.x)),by=[];
     for(const i of mono){let b=by.find(b=>Math.abs(b.y-i.y)<.6);if(!b)by.push(b={y:i.y,a:[]});b.a.push(i)}
     for(const{a}of by.sort((p,q)=>p.y-q.y)){const c=[],bold=[];for(const i of a)[...i.t].forEach((ch,k)=>{if(!ch.trim())return;const x=(i.x-x0)/pitch+k,q=Math.round(x);if(Math.abs(x-q)>.25)warn.add(`Sida ${n}: något tecken ligger utanför rutnätet`);c[q]=ch;bold[q]=i.bold});
-      const t=Array.from(c,x=>x||' ').join(''),all=c.every((_,q)=>bold[q]),any=bold.some(Boolean);if(any&&!all)warn.add(`Sida ${n}: en rad har både fet och normal stil och visas som text`);
+      const t=Array.from(c,x=>x||' ').join(''),any=bold.some(Boolean),tk=t.trim().split(/\s+/),mark=x=>/^(\|+|\|?:|:\|?|[-–%\/.*]|\(?x?\d+x?\)?|N\.?C\.?)$/i.test(x);
+      /* ackordrad: allt i fet stil, eller bara ackord, taktstreck och upprepningstecken */
+      const all=Array.from(c).every((x,q)=>!x||bold[q])||any&&tk.every(x=>isCh(x)||mark(x))&&tk.some(isCh);
       rows.push({k:!t?'blank':/^\s*\[[^\]]+\]\s*$/.test(t)&&!any?'section':all?'chords':'lyrics',t,n})}}
   const sections=[];let s=null;const add=l=>{if(!s)sections.push(s={label:null,lines:[]});s.lines.push(l)},cr=r=>({chordLine:r.t,chords:[...r.t.matchAll(/\S+/g)].map(m=>({symbol:m[0],column:m.index}))});
   for(let i=0;i<rows.length;i++){const r=rows[i],q=rows[i+1];if(r.k==='section')sections.push(s={label:r.t.trim().slice(1,-1),lines:[]});else if(r.k==='chords'){if(q?.k==='lyrics'){add({type:'lyric',text:q.t,...cr(r),page:q.n});i++}else add({type:'instrumental',...cr(r),page:r.n})}
     else if(r.k==='lyrics')add({type:'lyric',text:r.t,chordLine:'',chords:[],page:r.n});else if(s)add({type:'blank',page:r.n})}
   if(!rows.some(r=>r.k==='chords'))return null;
-  return{...meta,source:{format:'ultimate-guitar-pdf',filename:file.name,pages:doc.numPages,sha256:''},chordLegend:legend,chordsUsed:[],importWarnings:[...warn],sections}}
+  return{...meta,source:{format:'ultimate-guitar-pdf',filename:file.name.normalize('NFC'),pages:doc.numPages,sha256:''},chordLegend:legend,chordsUsed:[],importWarnings:[...warn],sections}}
 
 async function readPdf(file,say){say('Öppnar PDF');await js('ocr/pdf.min.js');await js('ocr/pdf.worker.min.js');
   const buf=await file.arrayBuffer(),id=await sha(buf),doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;
