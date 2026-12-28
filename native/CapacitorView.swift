@@ -28,6 +28,7 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate,
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSpotify", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickFolder", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listFolder", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readFolderFile", returnType: CAPPluginReturnPromise)
@@ -75,6 +76,19 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate,
 
     public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+
+    /// Växlar till Spotify-appen, så att den vaknar och kan styras.
+    @objc func openSpotify(_ call: CAPPluginCall) {
+        guard let text = call.getString("uri"), text.hasPrefix("spotify:"), let url = URL(string: text) else {
+            call.reject("Ogiltig adress")
+            return
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url, options: [:]) { ok in
+                if ok { call.resolve() } else { call.reject("Spotify är inte installerat") }
+            }
+        }
     }
 
     // MARK: - Låtmapp

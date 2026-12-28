@@ -19,7 +19,7 @@ Under **Inställningar → Låtmapp** väljer man en mapp i Filer, till exempel 
 
 ## Spotify
 
-Knappen **Spotify** i en låt spelar den via Spotify-appen (kräver Premium). Koppla kontot under **Inställningar → Spotify**:
+Playknappen i en låt spelar den i bakgrunden via Spotify-appen (kräver Premium). Koppla kontot under **Inställningar → Spotify**:
 skapa en app på developer.spotify.com/dashboard, välj Web API, lägg in Redirect URI `qsing-spotify://callback` och klistra in Client ID.
 Inloggningen använder PKCE, så ingen hemlig nyckel behövs. Den sparas bara på enheten.
 
