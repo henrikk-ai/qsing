@@ -9,7 +9,7 @@ Allt sparas på enheten. Inga egna låtar ligger i repot, bara några gamla viso
 1. Registrera paket-id `se.kusing.qsing` under *Certificates, IDs & Profiles → Identifiers*. Inga extra rättigheter behövs.
 2. **App Store Connect → Appar → +**: skapa appen med det paket-id:t.
 3. Lägg in samma *Secrets* som i Nätkoll (Settings → Secrets and variables → Actions):
-   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`
+   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `ASC_TEAM_ID` (eller `APPLE_TEAM_ID`)
 4. **Actions → Qsing testbygge** körs vid varje ändring och kollar att allt kompilerar.
 5. Kör **Actions → Qsing till TestFlight**.
 
