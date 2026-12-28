@@ -2,10 +2,14 @@ name: Qsing till TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Maskintyp
+        default: macos-26
 
 jobs:
   testflight:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
