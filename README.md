@@ -19,10 +19,9 @@ Under **Inställningar → Låtmappar** väljer man en mapp i Filer, en mapp på
 
 Google Drive kräver ett eget Client ID:
 
-1. Skapa ett projekt på console.cloud.google.com och slå på Google Drive API.
-2. Välj användartypen **Personal** under Google Auth Platform → Audience.
-3. Skapa en klient av typen iOS med bundle-id `se.kusing.qsing`.
-4. Klistra in mappens länk och klientens ID i Qsing.
+1. Öppna console.cloud.google.com/auth/overview/personal (Personal mode). Välj iOS och bundle-id `se.kusing.qsing`. Google skapar ett eget projekt.
+2. Slå på Google Drive API i det projektet.
+3. Klistra in mappens länk och klientens ID i Qsing.
 
 Inloggningen sparas i telefonens nyckelring.
 
