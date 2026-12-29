@@ -6,6 +6,7 @@ import UIKit
 import UniformTypeIdentifiers
 import AuthenticationServices
 import AVFoundation
+import Security
 import Capacitor
 
 public struct CapacitorView: UIViewControllerRepresentable {
@@ -29,6 +30,9 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate,
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "google", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "secretGet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "secretSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSpotify", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickFolder", returnType: CAPPluginReturnPromise),
@@ -66,6 +70,77 @@ public class QsingPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate,
         sound.play(notes) { error in
             if let error = error { call.reject(error.localizedDescription) } else { call.resolve() }
         }
+    }
+
+    // MARK: - Google Drive
+
+    /// Egen session utan cache, så att inget från Drive sparas på disk
+    private let web = URLSession(configuration: .ephemeral)
+
+    /// Hämtar från Google. Bara de två adresser som behövs är tillåtna.
+    @objc func google(_ call: CAPPluginCall) {
+        guard let text = call.getString("url"), let url = URL(string: text), url.scheme == "https",
+              let host = url.host, ["oauth2.googleapis.com", "www.googleapis.com"].contains(host) else {
+            call.reject("Otillåten adress")
+            return
+        }
+        var request = URLRequest(url: url, timeoutInterval: 40)
+        if let token = call.getString("token") {
+            request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        }
+        if let body = call.getString("body") {
+            request.httpMethod = "POST"
+            request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body.data(using: .utf8)
+        }
+        web.dataTask(with: request) { data, response, error in
+            if let error = error {
+                call.reject(error.localizedDescription)
+                return
+            }
+            call.resolve([
+                "status": (response as? HTTPURLResponse)?.statusCode ?? 0,
+                "data": (data ?? Data()).base64EncodedString()
+            ])
+        }.resume()
+    }
+
+    // MARK: - Nyckelring
+
+    private func secretQuery(_ key: String) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "se.kusing.qsing",
+            kSecAttrAccount as String: key
+        ]
+    }
+
+    @objc func secretGet(_ call: CAPPluginCall) {
+        var query = secretQuery(call.getString("key") ?? "")
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        if status == errSecSuccess, let data = item as? Data, let value = String(data: data, encoding: .utf8) {
+            call.resolve(["value": value])
+        } else {
+            call.resolve(["value": ""])
+        }
+    }
+
+    @objc func secretSet(_ call: CAPPluginCall) {
+        let query = secretQuery(call.getString("key") ?? "")
+        SecItemDelete(query as CFDictionary)
+        let value = call.getString("value") ?? ""
+        if value.isEmpty {
+            call.resolve()
+            return
+        }
+        var item = query
+        item[kSecValueData as String] = Data(value.utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let status = SecItemAdd(item as CFDictionary, nil)
+        if status == errSecSuccess { call.resolve() } else { call.reject("Nyckelringen svarade med fel \(status)") }
     }
 
     // MARK: - Inloggning (Spotify)

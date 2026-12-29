@@ -13,9 +13,18 @@ Allt sparas på enheten. Inga låtar ligger i repot.
 4. **Actions → Qsing testbygge** körs vid varje ändring och kollar att allt kompilerar.
 5. Kör **Actions → Qsing till TestFlight**.
 
-## Låtmapp
+## Låtmappar
 
-Under **Inställningar → Låtmapp** väljer man en mapp i Filer, till exempel i iCloud Drive. Qsing letar efter nya PDF:er, bilder, text- och JSON-filer där när appen öppnas och frågar innan de läses in. Appen ändrar inget i mappen.
+Under **Inställningar → Låtmappar** väljer man en mapp i Filer, en mapp på Google Drive eller båda. Qsing letar efter nya PDF:er, bilder, text- och JSON-filer när appen öppnas och läser in dem. Stäng av **Läs in nya låtar automatiskt** för att bli tillfrågad först. Appen har bara läsbehörighet på Google Drive och ändrar inget i mapparna.
+
+Google Drive kräver ett eget Client ID:
+
+1. Skapa ett projekt på console.cloud.google.com och slå på Google Drive API.
+2. Välj användartypen **Personal** under Google Auth Platform → Audience.
+3. Skapa en klient av typen iOS med bundle-id `se.kusing.qsing`.
+4. Klistra in mappens länk och klientens ID i Qsing.
+
+Inloggningen sparas i telefonens nyckelring.
 
 ## Spotify
 
@@ -33,7 +42,7 @@ Samma källfil (`source.sha256`) läses aldrig in två gånger. Finns titel och 
 
 - `www/` – hela appen. `import.js` läser låtblad, `ocr/` innehåller textläsaren (tesseract.js) och pdf.js
 - `www/songjson.js` – JSON-importen
-- `native/CapacitorView.swift` – ljud, låtmapp, inloggning till Spotify och tänd skärm
+- `native/CapacitorView.swift` – ljud, låtmapp, Google Drive, nyckelring, inloggning och tänd skärm
 - `script/setup-native.mjs` – behörighetstexter, filtyper, ikon och startbild
 - `resources/` – ikon och startbild
 - `.github/workflows/` – testbygge och TestFlight
