@@ -8,7 +8,7 @@ const text=b=>new TextDecoder().decode(Uint8Array.from(atob(b||''),c=>c.charCode
 const load=()=>loaded??=own.secretGet({key:KEY}).then(r=>{try{t=r.value?JSON.parse(r.value):null}catch{t=null}},()=>{t=null});
 const keep=x=>{t=x;loaded=Promise.resolve();return own.secretSet({key:KEY,value:x?JSON.stringify(x):''})};
 const net=async o=>{try{return await own.google(o)}catch(e){throw err('offline',e?.message)}};
-const clean=id=>{const m=/^(\d+-[a-z0-9]+)(?:\.apps\.googleusercontent\.com)?$/i.exec(String(id||'').trim());return m?m[1]:null};
+const clean=id=>{const m=/^(\d+-[a-z0-9]+)(?:\.apps\.googleusercontent\.com)?$/i.exec(String(id||'').trim().replace(/^https?:\/\//i,'').replace(/\/+$/,''));return m?m[1]:null};
 async function token(f){const r=await net({url:TOKEN,body:new URLSearchParams(f).toString()});let j={};try{j=JSON.parse(text(r.data))}catch{}
   if(r.status!==200){if(j.error==='invalid_grant'){await keep(null);throw err('login')}throw err('token',j.error_description||j.error)}
   await keep({id:f.client_id,a:j.access_token,r:j.refresh_token||t?.r,x:Date.now()+((j.expires_in||3600)-60)*1000})}
